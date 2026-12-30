@@ -51,5 +51,40 @@ public class LoanProductConfig
                 "minimum_amount >= 0 AND maximum_amount >= minimum_amount"
             );
         });
+
+        builder.HasData(
+            new LoanProduct
+            {
+                ProductId = 1,
+                ProductName = "Personal Loan",
+                InterestRate = 12.5m,
+                MinimumAmount = 50000m,
+                MaximumAmount = 1000000m
+            },
+            new LoanProduct
+            {
+                ProductId = 2,
+                ProductName = "Home Loan",
+                InterestRate = 8.5m,
+                MinimumAmount = 500000m,
+                MaximumAmount = 50000000m
+            },
+            new LoanProduct
+            {
+                ProductId = 3,
+                ProductName = "Education Loan",
+                InterestRate = 9.0m,
+                MinimumAmount = 50000m,
+                MaximumAmount = 20000000m
+            },
+            new LoanProduct
+            {
+                ProductId = 4,
+                ProductName = "Vehicle Loan",
+                InterestRate = 10.0m,
+                MinimumAmount = 100000m,
+                MaximumAmount = 25000000m
+            }
+        );
     }
 }

@@ -408,6 +408,40 @@ namespace LoanVerse.Migrations
 
                             t.HasCheckConstraint("ck_loan_product_interest_rate", "interest_rate >= 0 AND interest_rate <= 100");
                         });
+
+                    b.HasData(
+                        new
+                        {
+                            ProductId = 1,
+                            InterestRate = 12.5m,
+                            MaximumAmount = 1000000m,
+                            MinimumAmount = 50000m,
+                            ProductName = "Personal Loan"
+                        },
+                        new
+                        {
+                            ProductId = 2,
+                            InterestRate = 8.5m,
+                            MaximumAmount = 50000000m,
+                            MinimumAmount = 500000m,
+                            ProductName = "Home Loan"
+                        },
+                        new
+                        {
+                            ProductId = 3,
+                            InterestRate = 9.0m,
+                            MaximumAmount = 20000000m,
+                            MinimumAmount = 50000m,
+                            ProductName = "Education Loan"
+                        },
+                        new
+                        {
+                            ProductId = 4,
+                            InterestRate = 10.0m,
+                            MaximumAmount = 25000000m,
+                            MinimumAmount = 100000m,
+                            ProductName = "Vehicle Loan"
+                        });
                 });
 
             modelBuilder.Entity("LoanVerse.Models.Notification", b =>
