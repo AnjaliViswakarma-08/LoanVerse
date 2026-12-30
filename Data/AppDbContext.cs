@@ -9,16 +9,16 @@ namespace LoanVerse.Data
         { }
 
         public DbSet<Customer> Customers { get; set; }
-        public DbSet<Customer> Users { get; set; }
-        public DbSet<Customer> Otps { get; set; }
-        public DbSet<Customer> EmployeeDetails { get; set; }
-        public DbSet<Customer> LoanProducts { get; set; }
-        public DbSet<Customer> LoanApplications { get; set; }
-        public DbSet<Customer> CibilDetails { get; set; }
-        public DbSet<Customer> Feedbacks { get; set; }
-        public DbSet<Customer> Repayments { get; set; }
-        public DbSet<Customer> Notifications { get; set; }
-        public DbSet<Customer> ContactUs { get; set; }
+        public DbSet<User> Users { get; set; }
+        public DbSet<Otp> Otps { get; set; }
+        public DbSet<EmployeeDetails> EmployeeDetails { get; set; }
+        public DbSet<LoanProduct> LoanProducts { get; set; }
+        public DbSet<LoanApplication> LoanApplications { get; set; }
+        public DbSet<CibilDetails> CibilDetails { get; set; }
+        public DbSet<Feedback> Feedbacks { get; set; }
+        public DbSet<Repayment> Repayments { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+        public DbSet<ContactUs> ContactUs { get; set; }
         
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

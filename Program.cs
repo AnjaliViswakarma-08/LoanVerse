@@ -14,6 +14,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 var app = builder.Build();
 
+await DbInitializer.SeedInitialAdminAsync(app.Services, app.Configuration);
+await DbInitializer.SeedInitialLoanOfficerAsync(app.Services, app.Configuration);
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
