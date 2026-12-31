@@ -39,6 +39,12 @@ builder.Services.AddScoped<IRepaymentRepository, RepaymentRepository>();
 builder.Services.AddScoped<IRepaymentService, RepaymentService>();
 builder.Services.AddScoped<ICibilKycRepository, CibilKycRepository>();
 builder.Services.AddScoped<ICibilKycService, CibilKycService>();
+builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
+builder.Services.AddScoped<IFeedbackService, FeedbackService>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IContactUsRepository, ContactUsRepository>();
+builder.Services.AddScoped<IContactUsService, ContactUsService>();
 
 //Automapper
 builder.Services.AddAutoMapper(

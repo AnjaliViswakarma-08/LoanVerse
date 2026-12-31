@@ -24,6 +24,16 @@ public class NotificationConfig
             .HasColumnName("notification_message")
             .IsRequired();
 
+        builder.Property(n => n.IsRead)
+            .HasColumnName("is_read")
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(n => n.CreatedAt)
+            .HasColumnName("created_at")
+            .HasDefaultValueSql("NOW()")
+            .IsRequired();
+
         builder.HasOne(n => n.LoanApplication)
             .WithMany(a => a.Notifications)
             .HasForeignKey(n => n.ApplicationId)

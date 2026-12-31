@@ -28,6 +28,12 @@ public class ContactUsConfig : IEntityTypeConfiguration<ContactUs>
             .HasColumnName("description")
             .IsRequired();
 
+        builder.Property(c => c.Status)
+            .HasColumnName("status")
+            .HasMaxLength(30)
+            .HasDefaultValue("Open")
+            .IsRequired();
+
         builder.HasOne(c => c.LoanApplication)
             .WithMany(a => a.ContactRequests)
             .HasForeignKey(c => c.ApplicationId)

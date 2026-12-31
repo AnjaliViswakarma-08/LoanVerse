@@ -10,5 +10,7 @@ public class ContactUs
 
     public string Description { get; set; } = string.Empty;
 
+    public string Status { get; set; } = "Open";
+
     public LoanApplication LoanApplication { get; set; } = null!;
 }
