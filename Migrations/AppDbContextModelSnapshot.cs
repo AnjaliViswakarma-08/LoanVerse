@@ -257,6 +257,74 @@ namespace LoanVerse.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LoanVerse.Models.EmiSchedule", b =>
+                {
+                    b.Property<int>("EmiScheduleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("emi_schedule_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("EmiScheduleId"));
+
+                    b.Property<int>("ApplicationId")
+                        .HasColumnType("integer")
+                        .HasColumnName("application_id");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<decimal>("EmiAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("emi_amount");
+
+                    b.Property<int>("InstallmentNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("installment_number");
+
+                    b.Property<decimal>("InterestComponent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("interest_component");
+
+                    b.Property<DateOnly?>("PaidDate")
+                        .HasColumnType("date")
+                        .HasColumnName("paid_date");
+
+                    b.Property<decimal>("PrincipalComponent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("principal_component");
+
+                    b.Property<decimal>("RemainingBalance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("remaining_balance");
+
+                    b.Property<int?>("RepaymentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repayment_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.HasKey("EmiScheduleId");
+
+                    b.HasIndex("RepaymentId");
+
+                    b.HasIndex("ApplicationId", "InstallmentNumber")
+                        .IsUnique();
+
+                    b.ToTable("emi_schedule", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_emi_schedule_values", "installment_number > 0 AND emi_amount > 0 AND remaining_balance >= 0");
+                        });
+                });
+
             modelBuilder.Entity("LoanVerse.Models.EmployeeDetails", b =>
                 {
                     b.Property<int>("EmployeeId")
@@ -692,6 +760,24 @@ namespace LoanVerse.Migrations
                     b.Navigation("LoanApplication");
                 });
 
+            modelBuilder.Entity("LoanVerse.Models.EmiSchedule", b =>
+                {
+                    b.HasOne("LoanVerse.Models.LoanApplication", "LoanApplication")
+                        .WithMany("EmiSchedules")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LoanVerse.Models.Repayment", "Repayment")
+                        .WithMany()
+                        .HasForeignKey("RepaymentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LoanApplication");
+
+                    b.Navigation("Repayment");
+                });
+
             modelBuilder.Entity("LoanVerse.Models.Feedback", b =>
                 {
                     b.HasOne("LoanVerse.Models.Customer", "Customer")
@@ -796,6 +882,8 @@ namespace LoanVerse.Migrations
                     b.Navigation("ContactRequests");
 
                     b.Navigation("Disbursement");
+
+                    b.Navigation("EmiSchedules");
 
                     b.Navigation("Notifications");
 

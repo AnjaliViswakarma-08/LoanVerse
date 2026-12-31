@@ -35,6 +35,8 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IDisbursementRepository, DisbursementRepository>();
 builder.Services.AddScoped<ILoanApprovalService, LoanApprovalService>();
 builder.Services.AddScoped<IDisbursementService, DisbursementService>();
+builder.Services.AddScoped<IRepaymentRepository, RepaymentRepository>();
+builder.Services.AddScoped<IRepaymentService, RepaymentService>();
 
 //Automapper
 builder.Services.AddAutoMapper(

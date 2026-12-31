@@ -43,6 +43,9 @@ public class LoanApplication
 
     public Disbursement? Disbursement { get; set; }
 
+    public ICollection<EmiSchedule> EmiSchedules { get; set; }
+        = new List<EmiSchedule>();
+
     public ICollection<Repayment> Repayments { get; set; }
         = new List<Repayment>();
 

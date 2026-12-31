@@ -1,6 +1,7 @@
 using AutoMapper;
 using LoanVerse.Constants;
 using LoanVerse.DTOs.Disbursement;
+using LoanVerse.Helpers;
 using LoanVerse.Models;
 using LoanVerse.Repositories.Interfaces;
 using LoanVerse.Services.Interfaces;
@@ -11,15 +12,18 @@ public class DisbursementService : IDisbursementService
 {
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IDisbursementRepository _disbursementRepository;
+    private readonly IRepaymentRepository _repaymentRepository;
     private readonly IMapper _mapper;
 
     public DisbursementService(
         ILoanApplicationRepository loanApplicationRepository,
         IDisbursementRepository disbursementRepository,
+        IRepaymentRepository repaymentRepository,
         IMapper mapper)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _disbursementRepository = disbursementRepository;
+        _repaymentRepository = repaymentRepository;
         _mapper = mapper;
     }
 
@@ -72,11 +76,20 @@ public class DisbursementService : IDisbursementService
             DisbursedAt = nowUtc
         };
 
+        var firstDueDate = DateOnly.FromDateTime(nowUtc).AddMonths(1);
         application.Status = LoanApplicationStatuses.Disbursed;
         application.OutstandingAmount = disbursedAmount;
-        application.NextEmiDate = DateOnly.FromDateTime(nowUtc).AddMonths(1);
+        application.NextEmiDate = firstDueDate;
+
+        var schedule = EmiCalculator.GenerateSchedule(
+            application.ApplicationId,
+            disbursedAmount,
+            application.LoanProduct.InterestRate,
+            application.TenureMonths,
+            firstDueDate);
 
         await _disbursementRepository.AddAsync(disbursement);
+        await _repaymentRepository.AddEmiSchedulesAsync(schedule);
         await _disbursementRepository.SaveChangesAsync();
 
         var saved = await _disbursementRepository.GetByApplicationIdAsync(applicationId);
