@@ -6,6 +6,7 @@ using Microsoft.OpenApi;
 using FluentValidation;
 using AutoMapper;
 using LoanVerse.Mappings;
+using LoanVerse.Middleware;
 using LoanVerse.Validators;
 using LoanVerse.Data;
 using LoanVerse.Services;
@@ -18,6 +19,20 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
+
+// CORS (allows HTML/CSS/JS frontend dev servers to call this API with JWT Bearer headers)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy
+            .AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+        // For production, replace AllowAnyOrigin() with:
+        // .WithOrigins("https://your-frontend-domain.com")
+    });
+});
 
 //Swagger with JWT Bearer Authorize button
 builder.Services.AddEndpointsApiExplorer();
@@ -120,6 +135,8 @@ await DbInitializer.SeedInitialAdminAsync(app.Services, app.Configuration);
 await DbInitializer.SeedInitialLoanOfficerAsync(app.Services, app.Configuration);
 
 // Configure the HTTP request pipeline.
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -127,6 +144,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();

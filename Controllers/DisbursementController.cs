@@ -1,5 +1,6 @@
 using FluentValidation;
 using LoanVerse.DTOs.Disbursement;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -82,6 +83,11 @@ public class DisbursementController : ControllerBase
             {
                 message = $"Disbursement record for application ID {applicationId} was not found."
             });
+        }
+
+        if (User.IsCustomerMismatch(result.CustomerId))
+        {
+            return Forbid();
         }
 
         return Ok(result);

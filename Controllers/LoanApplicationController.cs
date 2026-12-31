@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FluentValidation;
 using LoanVerse.DTOs.LoanApplication;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -46,6 +47,11 @@ public class LoanApplicationController : ControllerBase
                     message = e.ErrorMessage
                 })
             });
+        }
+
+        if (User.IsCustomerMismatch(request.CustomerId))
+        {
+            return Forbid();
         }
 
         try
@@ -101,6 +107,11 @@ public class LoanApplicationController : ControllerBase
             {
                 message = $"Loan application with ID {id} was not found."
             });
+        }
+
+        if (User.IsCustomerMismatch(application.CustomerId))
+        {
+            return Forbid();
         }
 
         return Ok(application);
@@ -167,6 +178,20 @@ public class LoanApplicationController : ControllerBase
             });
         }
 
+        var existing = await _loanApplicationService.GetApplicationByIdAsync(id);
+        if (existing is null)
+        {
+            return NotFound(new
+            {
+                message = $"Loan application with ID {id} was not found."
+            });
+        }
+
+        if (User.IsCustomerMismatch(existing.CustomerId))
+        {
+            return Forbid();
+        }
+
         try
         {
             var updated = await _loanApplicationService.UpdateApplicationAsync(id, request);
@@ -206,6 +231,20 @@ public class LoanApplicationController : ControllerBase
             {
                 message = "Application ID must be greater than zero."
             });
+        }
+
+        var existing = await _loanApplicationService.GetApplicationByIdAsync(id);
+        if (existing is null)
+        {
+            return NotFound(new
+            {
+                message = $"Loan application with ID {id} was not found."
+            });
+        }
+
+        if (User.IsCustomerMismatch(existing.CustomerId))
+        {
+            return Forbid();
         }
 
         try
@@ -249,6 +288,11 @@ public class LoanApplicationController : ControllerBase
             {
                 message = $"Loan application with ID {id} was not found."
             });
+        }
+
+        if (User.IsCustomerMismatch(status.CustomerId))
+        {
+            return Forbid();
         }
 
         return Ok(status);

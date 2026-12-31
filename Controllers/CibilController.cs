@@ -1,5 +1,6 @@
 using FluentValidation;
 using LoanVerse.DTOs.CibilKyc;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -60,6 +61,11 @@ public class CibilController : ControllerBase
             return BadRequest(new { message = "Customer ID must be greater than zero." });
         }
 
+        if (User.IsCustomerMismatch(customerId))
+        {
+            return Forbid();
+        }
+
         try
         {
             var history = await _cibilKycService.GetCustomerCibilHistoryAsync(customerId);
@@ -88,6 +94,11 @@ public class CibilController : ControllerBase
             {
                 message = $"CIBIL details for application ID {applicationId} were not found."
             });
+        }
+
+        if (User.IsCustomerMismatch(record.CustomerId))
+        {
+            return Forbid();
         }
 
         return Ok(record);

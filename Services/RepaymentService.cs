@@ -12,6 +12,7 @@ public class RepaymentService : IRepaymentService
 {
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IRepaymentRepository _repaymentRepository;
+    private readonly INotificationRepository _notificationRepository;
     private readonly IMapper _mapper;
 
     private static readonly string[] ActiveLoanStatuses =
@@ -23,10 +24,12 @@ public class RepaymentService : IRepaymentService
     public RepaymentService(
         ILoanApplicationRepository loanApplicationRepository,
         IRepaymentRepository repaymentRepository,
+        INotificationRepository notificationRepository,
         IMapper mapper)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _repaymentRepository = repaymentRepository;
+        _notificationRepository = notificationRepository;
         _mapper = mapper;
     }
 
@@ -176,6 +179,16 @@ public class RepaymentService : IRepaymentService
 
             application.NextEmiDate = nextUnpaid?.DueDate;
         }
+
+        await _notificationRepository.AddAsync(new Notification
+        {
+            ApplicationId = application.ApplicationId,
+            NotificationMessage = newOutstanding == 0m
+                ? $"Final repayment of ₹{request.RepaymentAmount:N2} received for your {application.LoanProduct.ProductName}. Your loan is now CLOSED!"
+                : $"Repayment of ₹{request.RepaymentAmount:N2} received for your {application.LoanProduct.ProductName}. Remaining balance: ₹{newOutstanding:N2}.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
 
         await _repaymentRepository.SaveChangesAsync();
 

@@ -1,5 +1,6 @@
 using FluentValidation;
 using LoanVerse.DTOs.CibilKyc;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -63,6 +64,11 @@ public class KycController : ControllerBase
         try
         {
             var result = await _cibilKycService.GetKycStatusAsync(applicationId);
+            if (User.IsCustomerMismatch(result.CustomerId))
+            {
+                return Forbid();
+            }
+
             return Ok(result);
         }
         catch (KeyNotFoundException ex)

@@ -1,5 +1,6 @@
 using FluentValidation;
 using LoanVerse.DTOs.ContactUs;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,15 +12,18 @@ namespace LoanVerse.Controllers;
 public class ContactUsController : ControllerBase
 {
     private readonly IContactUsService _contactUsService;
+    private readonly ILoanApplicationService _loanApplicationService;
     private readonly IValidator<CreateContactUsDto> _createValidator;
     private readonly IValidator<UpdateContactUsStatusDto> _statusValidator;
 
     public ContactUsController(
         IContactUsService contactUsService,
+        ILoanApplicationService loanApplicationService,
         IValidator<CreateContactUsDto> createValidator,
         IValidator<UpdateContactUsStatusDto> statusValidator)
     {
         _contactUsService = contactUsService;
+        _loanApplicationService = loanApplicationService;
         _createValidator = createValidator;
         _statusValidator = statusValidator;
     }
@@ -41,6 +45,17 @@ public class ContactUsController : ControllerBase
                     message = e.ErrorMessage
                 })
             });
+        }
+
+        var app = await _loanApplicationService.GetApplicationByIdAsync(request.ApplicationId);
+        if (app is null)
+        {
+            return NotFound(new { message = $"Loan application with ID {request.ApplicationId} was not found." });
+        }
+
+        if (User.IsCustomerMismatch(app.CustomerId))
+        {
+            return Forbid();
         }
 
         try
@@ -77,9 +92,17 @@ public class ContactUsController : ControllerBase
         }
 
         var item = await _contactUsService.GetByIdAsync(id);
-        return item is null
-            ? NotFound(new { message = $"Support request with ID {id} was not found." })
-            : Ok(item);
+        if (item is null)
+        {
+            return NotFound(new { message = $"Support request with ID {id} was not found." });
+        }
+
+        if (User.IsCustomerMismatch(item.CustomerId))
+        {
+            return Forbid();
+        }
+
+        return Ok(item);
     }
 
     // GET: api/contactus/customer/{customerId}
@@ -90,6 +113,11 @@ public class ContactUsController : ControllerBase
         if (customerId <= 0)
         {
             return BadRequest(new { message = "Customer ID must be greater than zero." });
+        }
+
+        if (User.IsCustomerMismatch(customerId))
+        {
+            return Forbid();
         }
 
         try

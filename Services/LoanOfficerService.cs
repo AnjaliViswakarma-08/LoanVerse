@@ -11,15 +11,18 @@ public class LoanOfficerService : ILoanOfficerService
 {
     private readonly ILoanOfficerRepository _loanOfficerRepository;
     private readonly ILoanApplicationRepository _loanApplicationRepository;
+    private readonly INotificationRepository _notificationRepository;
     private readonly IMapper _mapper;
 
     public LoanOfficerService(
         ILoanOfficerRepository loanOfficerRepository,
         ILoanApplicationRepository loanApplicationRepository,
+        INotificationRepository notificationRepository,
         IMapper mapper)
     {
         _loanOfficerRepository = loanOfficerRepository;
         _loanApplicationRepository = loanApplicationRepository;
+        _notificationRepository = notificationRepository;
         _mapper = mapper;
     }
 
@@ -171,6 +174,14 @@ public class LoanOfficerService : ILoanOfficerService
         application.AssignedOfficerId = officer.EmployeeId;
         application.Status = LoanApplicationStatuses.Assigned;
 
+        await _notificationRepository.AddAsync(new Notification
+        {
+            ApplicationId = application.ApplicationId,
+            NotificationMessage = $"Loan officer {officer.FullName} has been assigned to review your {application.LoanProduct.ProductName} application.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _loanApplicationRepository.SaveChangesAsync();
 
         var updated = await _loanApplicationRepository.GetByIdAsync(applicationId);
@@ -267,6 +278,17 @@ public class LoanOfficerService : ILoanOfficerService
         application.Status = isMatch
             ? LoanApplicationStatuses.KycVerified
             : LoanApplicationStatuses.UnderReview;
+
+        if (isMatch)
+        {
+            await _notificationRepository.AddAsync(new Notification
+            {
+                ApplicationId = application.ApplicationId,
+                NotificationMessage = $"KYC verification is complete for your {application.LoanProduct.ProductName} application.",
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
 
         await _loanOfficerRepository.SaveChangesAsync();
 
@@ -369,6 +391,14 @@ public class LoanOfficerService : ILoanOfficerService
         application.Status = approve
             ? LoanApplicationStatuses.RecommendedForApproval
             : LoanApplicationStatuses.RecommendedForRejection;
+
+        await _notificationRepository.AddAsync(new Notification
+        {
+            ApplicationId = application.ApplicationId,
+            NotificationMessage = $"Officer review completed for your {application.LoanProduct.ProductName} application. It is now awaiting Admin decision.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
 
         await _loanApplicationRepository.SaveChangesAsync();
 

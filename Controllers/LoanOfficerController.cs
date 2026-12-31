@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FluentValidation;
 using LoanVerse.DTOs.LoanOfficer;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -219,6 +220,11 @@ public class LoanOfficerController : ControllerBase
             return ValidationErrorResponse(validationResult);
         }
 
+        if (User.IsOfficerMismatch(request.OfficerId))
+        {
+            return Forbid();
+        }
+
         try
         {
             var result = await _loanOfficerService.SubmitReviewAsync(id, request);
@@ -254,6 +260,11 @@ public class LoanOfficerController : ControllerBase
         if (!validationResult.IsValid)
         {
             return ValidationErrorResponse(validationResult);
+        }
+
+        if (User.IsOfficerMismatch(request.OfficerId))
+        {
+            return Forbid();
         }
 
         try
@@ -293,6 +304,11 @@ public class LoanOfficerController : ControllerBase
             return ValidationErrorResponse(validationResult);
         }
 
+        if (User.IsOfficerMismatch(request.OfficerId))
+        {
+            return Forbid();
+        }
+
         try
         {
             var result = await _loanOfficerService.CheckCibilAsync(id, request);
@@ -328,6 +344,11 @@ public class LoanOfficerController : ControllerBase
         if (!validationResult.IsValid)
         {
             return ValidationErrorResponse(validationResult);
+        }
+
+        if (User.IsOfficerMismatch(request.OfficerId))
+        {
+            return Forbid();
         }
 
         try

@@ -2,6 +2,7 @@ using AutoMapper;
 using LoanVerse.Constants;
 using LoanVerse.DTOs.LoanApproval;
 using LoanVerse.Helpers;
+using LoanVerse.Models;
 using LoanVerse.Repositories.Interfaces;
 using LoanVerse.Services.Interfaces;
 
@@ -10,6 +11,7 @@ namespace LoanVerse.Services;
 public class LoanApprovalService : ILoanApprovalService
 {
     private readonly ILoanApplicationRepository _loanApplicationRepository;
+    private readonly INotificationRepository _notificationRepository;
     private readonly IMapper _mapper;
 
     private static readonly string[] DecisionReadyStatuses =
@@ -20,9 +22,11 @@ public class LoanApprovalService : ILoanApprovalService
 
     public LoanApprovalService(
         ILoanApplicationRepository loanApplicationRepository,
+        INotificationRepository notificationRepository,
         IMapper mapper)
     {
         _loanApplicationRepository = loanApplicationRepository;
+        _notificationRepository = notificationRepository;
         _mapper = mapper;
     }
 
@@ -66,6 +70,14 @@ public class LoanApprovalService : ILoanApprovalService
             application.TenureMonths);
         application.Status = LoanApplicationStatuses.Approved;
 
+        await _notificationRepository.AddAsync(new Notification
+        {
+            ApplicationId = application.ApplicationId,
+            NotificationMessage = $"Congratulations! Your {product.ProductName} application is approved for ₹{request.SanctionedLoanAmount:N2}. Please accept or reject the offer.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _loanApplicationRepository.SaveChangesAsync();
 
         var response = _mapper.Map<LoanApprovalResponseDto>(application);
@@ -94,6 +106,14 @@ public class LoanApprovalService : ILoanApprovalService
 
         application.SanctionedLoanAmount = null;
         application.Status = LoanApplicationStatuses.Rejected;
+
+        await _notificationRepository.AddAsync(new Notification
+        {
+            ApplicationId = application.ApplicationId,
+            NotificationMessage = $"Your {application.LoanProduct.ProductName} application was not approved at this time.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
 
         await _loanApplicationRepository.SaveChangesAsync();
 
@@ -144,6 +164,16 @@ public class LoanApprovalService : ILoanApprovalService
             application.DecidedAmount = 0m;
             application.Status = LoanApplicationStatuses.OfferRejected;
         }
+
+        await _notificationRepository.AddAsync(new Notification
+        {
+            ApplicationId = application.ApplicationId,
+            NotificationMessage = accepted
+                ? $"Offer accepted for your {application.LoanProduct.ProductName} application. Disbursement is now pending."
+                : $"Offer rejected for your {application.LoanProduct.ProductName} application.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
 
         await _loanApplicationRepository.SaveChangesAsync();
 

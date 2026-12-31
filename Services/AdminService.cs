@@ -13,17 +13,20 @@ public class AdminService : IAdminService
     private readonly IAdminRepository _adminRepository;
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly ILoanOfficerRepository _loanOfficerRepository;
+    private readonly INotificationRepository _notificationRepository;
     private readonly IMapper _mapper;
 
     public AdminService(
         IAdminRepository adminRepository,
         ILoanApplicationRepository loanApplicationRepository,
         ILoanOfficerRepository loanOfficerRepository,
+        INotificationRepository notificationRepository,
         IMapper mapper)
     {
         _adminRepository = adminRepository;
         _loanApplicationRepository = loanApplicationRepository;
         _loanOfficerRepository = loanOfficerRepository;
+        _notificationRepository = notificationRepository;
         _mapper = mapper;
     }
 
@@ -196,6 +199,14 @@ public class AdminService : IAdminService
         {
             application.Status = LoanApplicationStatuses.Assigned;
         }
+
+        await _notificationRepository.AddAsync(new Notification
+        {
+            ApplicationId = application.ApplicationId,
+            NotificationMessage = $"Loan officer {officer.FullName} has been assigned to your {application.LoanProduct.ProductName} application.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
 
         await _loanApplicationRepository.SaveChangesAsync();
 

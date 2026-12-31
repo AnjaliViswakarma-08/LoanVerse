@@ -13,17 +13,20 @@ public class DisbursementService : IDisbursementService
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IDisbursementRepository _disbursementRepository;
     private readonly IRepaymentRepository _repaymentRepository;
+    private readonly INotificationRepository _notificationRepository;
     private readonly IMapper _mapper;
 
     public DisbursementService(
         ILoanApplicationRepository loanApplicationRepository,
         IDisbursementRepository disbursementRepository,
         IRepaymentRepository repaymentRepository,
+        INotificationRepository notificationRepository,
         IMapper mapper)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _disbursementRepository = disbursementRepository;
         _repaymentRepository = repaymentRepository;
+        _notificationRepository = notificationRepository;
         _mapper = mapper;
     }
 
@@ -90,6 +93,13 @@ public class DisbursementService : IDisbursementService
 
         await _disbursementRepository.AddAsync(disbursement);
         await _repaymentRepository.AddEmiSchedulesAsync(schedule);
+        await _notificationRepository.AddAsync(new Notification
+        {
+            ApplicationId = application.ApplicationId,
+            NotificationMessage = $"₹{disbursedAmount:N2} has been disbursed for your {application.LoanProduct.ProductName} (Ref: {disbursement.TransactionReference}). First EMI due on {firstDueDate:dd MMM yyyy}.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
         await _disbursementRepository.SaveChangesAsync();
 
         var saved = await _disbursementRepository.GetByApplicationIdAsync(applicationId);

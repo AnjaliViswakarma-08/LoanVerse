@@ -1,5 +1,6 @@
 using FluentValidation;
 using LoanVerse.DTOs.LoanApproval;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -113,6 +114,11 @@ public class LoanApprovalController : ControllerBase
             return NotFound(new { message = $"Loan application with ID {applicationId} was not found." });
         }
 
+        if (User.IsCustomerMismatch(result.CustomerId))
+        {
+            return Forbid();
+        }
+
         return Ok(result);
     }
 
@@ -132,6 +138,17 @@ public class LoanApprovalController : ControllerBase
         if (!validationResult.IsValid)
         {
             return ValidationErrorResponse(validationResult);
+        }
+
+        var existing = await _loanApprovalService.GetApprovalDetailsAsync(applicationId);
+        if (existing is null)
+        {
+            return NotFound(new { message = $"Loan application with ID {applicationId} was not found." });
+        }
+
+        if (User.IsCustomerMismatch(existing.CustomerId))
+        {
+            return Forbid();
         }
 
         try

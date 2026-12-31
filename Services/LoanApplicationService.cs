@@ -12,17 +12,20 @@ public class LoanApplicationService : ILoanApplicationService
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly ICustomerRepository _customerRepository;
     private readonly ILoanProductRepository _loanProductRepository;
+    private readonly INotificationRepository _notificationRepository;
     private readonly IMapper _mapper;
 
     public LoanApplicationService(
         ILoanApplicationRepository loanApplicationRepository,
         ICustomerRepository customerRepository,
         ILoanProductRepository loanProductRepository,
+        INotificationRepository notificationRepository,
         IMapper mapper)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _customerRepository = customerRepository;
         _loanProductRepository = loanProductRepository;
+        _notificationRepository = notificationRepository;
         _mapper = mapper;
     }
 
@@ -69,6 +72,15 @@ public class LoanApplicationService : ILoanApplicationService
 
         await _loanApplicationRepository.AddAsync(application);
         await _loanApplicationRepository.SaveChangesAsync();
+
+        await _notificationRepository.AddAsync(new Notification
+        {
+            ApplicationId = application.ApplicationId,
+            NotificationMessage = $"Your {product.ProductName} application has been submitted.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
+        await _notificationRepository.SaveChangesAsync();
 
         var created = await _loanApplicationRepository.GetByIdAsync(application.ApplicationId);
         return _mapper.Map<LoanApplicationResponseDto>(created!);

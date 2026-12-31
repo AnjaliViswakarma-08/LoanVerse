@@ -1,5 +1,6 @@
 using FluentValidation;
 using LoanVerse.DTOs.Notification;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -64,6 +65,11 @@ public class NotificationController : ControllerBase
             return BadRequest(new { message = "Customer ID must be greater than zero." });
         }
 
+        if (User.IsCustomerMismatch(customerId))
+        {
+            return Forbid();
+        }
+
         try
         {
             var list = await _notificationService.GetByCustomerIdAsync(customerId);
@@ -86,9 +92,17 @@ public class NotificationController : ControllerBase
         }
 
         var item = await _notificationService.GetByIdAsync(id);
-        return item is null
-            ? NotFound(new { message = $"Notification with ID {id} was not found." })
-            : Ok(item);
+        if (item is null)
+        {
+            return NotFound(new { message = $"Notification with ID {id} was not found." });
+        }
+
+        if (User.IsCustomerMismatch(item.CustomerId))
+        {
+            return Forbid();
+        }
+
+        return Ok(item);
     }
 
     // PATCH: api/notification/{id}/read
@@ -99,6 +113,17 @@ public class NotificationController : ControllerBase
         if (id <= 0)
         {
             return BadRequest(new { message = "Notification ID must be greater than zero." });
+        }
+
+        var existing = await _notificationService.GetByIdAsync(id);
+        if (existing is null)
+        {
+            return NotFound(new { message = $"Notification with ID {id} was not found." });
+        }
+
+        if (User.IsCustomerMismatch(existing.CustomerId))
+        {
+            return Forbid();
         }
 
         var updated = await _notificationService.MarkAsReadAsync(id);
@@ -115,6 +140,11 @@ public class NotificationController : ControllerBase
         if (customerId <= 0)
         {
             return BadRequest(new { message = "Customer ID must be greater than zero." });
+        }
+
+        if (User.IsCustomerMismatch(customerId))
+        {
+            return Forbid();
         }
 
         try

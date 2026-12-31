@@ -1,5 +1,6 @@
 using FluentValidation;
 using LoanVerse.DTOs.Feedback;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -39,6 +40,11 @@ public class FeedbackController : ControllerBase
             });
         }
 
+        if (User.IsCustomerMismatch(request.CustomerId))
+        {
+            return Forbid();
+        }
+
         try
         {
             var created = await _feedbackService.SubmitFeedbackAsync(request);
@@ -54,7 +60,7 @@ public class FeedbackController : ControllerBase
     }
 
     // GET: api/feedback
-    [Authorize]
+    [Authorize(Roles = "Admin,LoanOfficer")]
     [HttpGet]
     public async Task<IActionResult> GetAllFeedback()
     {
@@ -73,9 +79,17 @@ public class FeedbackController : ControllerBase
         }
 
         var item = await _feedbackService.GetFeedbackByIdAsync(id);
-        return item is null
-            ? NotFound(new { message = $"Feedback with ID {id} was not found." })
-            : Ok(item);
+        if (item is null)
+        {
+            return NotFound(new { message = $"Feedback with ID {id} was not found." });
+        }
+
+        if (User.IsCustomerMismatch(item.CustomerId))
+        {
+            return Forbid();
+        }
+
+        return Ok(item);
     }
 
     // GET: api/feedback/customer/{customerId}
@@ -86,6 +100,11 @@ public class FeedbackController : ControllerBase
         if (customerId <= 0)
         {
             return BadRequest(new { message = "Customer ID must be greater than zero." });
+        }
+
+        if (User.IsCustomerMismatch(customerId))
+        {
+            return Forbid();
         }
 
         try
@@ -107,6 +126,17 @@ public class FeedbackController : ControllerBase
         if (id <= 0)
         {
             return BadRequest(new { message = "Feedback ID must be greater than zero." });
+        }
+
+        var existing = await _feedbackService.GetFeedbackByIdAsync(id);
+        if (existing is null)
+        {
+            return NotFound(new { message = $"Feedback with ID {id} was not found." });
+        }
+
+        if (User.IsCustomerMismatch(existing.CustomerId))
+        {
+            return Forbid();
         }
 
         var deleted = await _feedbackService.DeleteFeedbackAsync(id);

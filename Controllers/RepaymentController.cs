@@ -1,5 +1,6 @@
 using FluentValidation;
 using LoanVerse.DTOs.Repayment;
+using LoanVerse.Helpers;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,13 +12,16 @@ namespace LoanVerse.Controllers;
 public class RepaymentController : ControllerBase
 {
     private readonly IRepaymentService _repaymentService;
+    private readonly ILoanApplicationService _loanApplicationService;
     private readonly IValidator<RecordRepaymentDto> _validator;
 
     public RepaymentController(
         IRepaymentService repaymentService,
+        ILoanApplicationService loanApplicationService,
         IValidator<RecordRepaymentDto> validator)
     {
         _repaymentService = repaymentService;
+        _loanApplicationService = loanApplicationService;
         _validator = validator;
     }
 
@@ -29,6 +33,11 @@ public class RepaymentController : ControllerBase
         if (applicationId <= 0)
         {
             return BadRequest(new { message = "Application ID must be greater than zero." });
+        }
+
+        if (!await CanAccessApplicationAsync(applicationId))
+        {
+            return Forbid();
         }
 
         try
@@ -54,6 +63,11 @@ public class RepaymentController : ControllerBase
         if (applicationId <= 0)
         {
             return BadRequest(new { message = "Application ID must be greater than zero." });
+        }
+
+        if (!await CanAccessApplicationAsync(applicationId))
+        {
+            return Forbid();
         }
 
         try
@@ -84,6 +98,11 @@ public class RepaymentController : ControllerBase
                     message = e.ErrorMessage
                 })
             });
+        }
+
+        if (!await CanAccessApplicationAsync(request.ApplicationId))
+        {
+            return Forbid();
         }
 
         try
@@ -117,6 +136,11 @@ public class RepaymentController : ControllerBase
         if (applicationId <= 0)
         {
             return BadRequest(new { message = "Application ID must be greater than zero." });
+        }
+
+        if (!await CanAccessApplicationAsync(applicationId))
+        {
+            return Forbid();
         }
 
         try
@@ -159,6 +183,28 @@ public class RepaymentController : ControllerBase
             return NotFound(new { message = $"Repayment with ID {repaymentId} was not found." });
         }
 
+        if (!await CanAccessApplicationAsync(repayment.ApplicationId))
+        {
+            return Forbid();
+        }
+
         return Ok(repayment);
+    }
+
+    private async Task<bool> CanAccessApplicationAsync(int applicationId)
+    {
+        if (!User.IsInRole("Customer"))
+        {
+            return true;
+        }
+
+        var app = await _loanApplicationService.GetApplicationByIdAsync(applicationId);
+        if (app is null)
+        {
+            // Let downstream action return 404 Not Found.
+            return true;
+        }
+
+        return !User.IsCustomerMismatch(app.CustomerId);
     }
 }
