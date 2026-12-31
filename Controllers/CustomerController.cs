@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using FluentValidation;
 using LoanVerse.DTOs.Customer;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -24,6 +26,7 @@ public class CustomerController : ControllerBase
     }
 
     // POST: api/customer/register
+    [AllowAnonymous]
     [HttpPost("register")]
     public async Task<IActionResult> RegisterCustomer(
         [FromBody] CustomerRegistrationDto request)
@@ -60,6 +63,7 @@ public class CustomerController : ControllerBase
     }
 
     // GET: api/customer/{id}
+    [Authorize(Roles = "Customer,Admin,LoanOfficer")]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetCustomerById(int id)
     {
@@ -69,6 +73,12 @@ public class CustomerController : ControllerBase
             {
                 message = "Customer ID must be greater than zero."
             });
+        }
+
+        if (User.IsInRole("Customer") &&
+            User.FindFirstValue("customerId") != id.ToString())
+        {
+            return Forbid();
         }
 
         var customer = await _customerService.GetCustomerByIdAsync(id);
@@ -85,6 +95,7 @@ public class CustomerController : ControllerBase
     }
 
     // GET: api/customer/{id}/profile
+    [Authorize(Roles = "Customer,Admin,LoanOfficer")]
     [HttpGet("{id:int}/profile")]
     public async Task<IActionResult> GetCustomerProfile(int id)
     {
@@ -94,6 +105,12 @@ public class CustomerController : ControllerBase
             {
                 message = "Customer ID must be greater than zero."
             });
+        }
+
+        if (User.IsInRole("Customer") &&
+            User.FindFirstValue("customerId") != id.ToString())
+        {
+            return Forbid();
         }
 
         var profile = await _customerService.GetCustomerProfileAsync(id);
@@ -110,6 +127,7 @@ public class CustomerController : ControllerBase
     }
 
     // PUT: api/customer/{id}
+    [Authorize(Roles = "Customer,Admin")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateCustomer(
         int id,
@@ -121,6 +139,12 @@ public class CustomerController : ControllerBase
             {
                 message = "Customer ID must be greater than zero."
             });
+        }
+
+        if (User.IsInRole("Customer") &&
+            User.FindFirstValue("customerId") != id.ToString())
+        {
+            return Forbid();
         }
 
         var validationResult = await _updateValidator.ValidateAsync(request);
@@ -152,6 +176,7 @@ public class CustomerController : ControllerBase
     }
 
     // GET: api/customer/check-email?email=...
+    [AllowAnonymous]
     [HttpGet("check-email")]
     public async Task<IActionResult> CheckEmail([FromQuery] string? email)
     {
@@ -174,6 +199,7 @@ public class CustomerController : ControllerBase
     }
 
     // GET: api/customer/check-pan?panNumber=...
+    [AllowAnonymous]
     [HttpGet("check-pan")]
     public async Task<IActionResult> CheckPan([FromQuery] string? panNumber)
     {

@@ -1,6 +1,7 @@
 using FluentValidation;
 using LoanVerse.DTOs.Notification;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -21,6 +22,7 @@ public class NotificationController : ControllerBase
     }
 
     // POST: api/notification (helper endpoint to create/simulate notifications)
+    [Authorize(Roles = "Admin,LoanOfficer")]
     [HttpPost]
     public async Task<IActionResult> CreateNotification(
         [FromBody] CreateNotificationDto request)
@@ -53,6 +55,7 @@ public class NotificationController : ControllerBase
     }
 
     // GET: api/notification/customer/{customerId}
+    [Authorize(Roles = "Customer")]
     [HttpGet("customer/{customerId:int}")]
     public async Task<IActionResult> GetCustomerNotifications(int customerId)
     {
@@ -73,6 +76,7 @@ public class NotificationController : ControllerBase
     }
 
     // GET: api/notification/{id}
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetNotificationById(int id)
     {
@@ -88,6 +92,7 @@ public class NotificationController : ControllerBase
     }
 
     // PATCH: api/notification/{id}/read
+    [Authorize(Roles = "Customer")]
     [HttpPatch("{id:int}/read")]
     public async Task<IActionResult> MarkAsRead(int id)
     {
@@ -103,6 +108,7 @@ public class NotificationController : ControllerBase
     }
 
     // PATCH: api/notification/customer/{customerId}/read-all
+    [Authorize(Roles = "Customer")]
     [HttpPatch("customer/{customerId:int}/read-all")]
     public async Task<IActionResult> MarkAllAsRead(int customerId)
     {

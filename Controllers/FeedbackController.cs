@@ -1,6 +1,7 @@
 using FluentValidation;
 using LoanVerse.DTOs.Feedback;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -21,6 +22,7 @@ public class FeedbackController : ControllerBase
     }
 
     // POST: api/feedback
+    [Authorize(Roles = "Customer")]
     [HttpPost]
     public async Task<IActionResult> SubmitFeedback([FromBody] CreateFeedbackDto request)
     {
@@ -52,6 +54,7 @@ public class FeedbackController : ControllerBase
     }
 
     // GET: api/feedback
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetAllFeedback()
     {
@@ -60,6 +63,7 @@ public class FeedbackController : ControllerBase
     }
 
     // GET: api/feedback/{id}
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetFeedbackById(int id)
     {
@@ -75,6 +79,7 @@ public class FeedbackController : ControllerBase
     }
 
     // GET: api/feedback/customer/{customerId}
+    [Authorize]
     [HttpGet("customer/{customerId:int}")]
     public async Task<IActionResult> GetFeedbackByCustomer(int customerId)
     {
@@ -95,6 +100,7 @@ public class FeedbackController : ControllerBase
     }
 
     // DELETE: api/feedback/{id}
+    [Authorize(Roles = "Admin,Customer")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteFeedback(int id)
     {

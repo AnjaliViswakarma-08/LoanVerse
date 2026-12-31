@@ -1,6 +1,7 @@
 using FluentValidation;
 using LoanVerse.DTOs.LoanApproval;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -27,6 +28,7 @@ public class LoanApprovalController : ControllerBase
     }
 
     // POST: api/loanapproval/{applicationId}/approve
+    [Authorize(Roles = "Admin")]
     [HttpPost("{applicationId:int}/approve")]
     public async Task<IActionResult> ApproveApplication(
         int applicationId,
@@ -63,6 +65,7 @@ public class LoanApprovalController : ControllerBase
     }
 
     // POST: api/loanapproval/{applicationId}/reject
+    [Authorize(Roles = "Admin")]
     [HttpPost("{applicationId:int}/reject")]
     public async Task<IActionResult> RejectApplication(
         int applicationId,
@@ -95,6 +98,7 @@ public class LoanApprovalController : ControllerBase
     }
 
     // GET: api/loanapproval/{applicationId}
+    [Authorize]
     [HttpGet("{applicationId:int}")]
     public async Task<IActionResult> GetApprovalDetails(int applicationId)
     {
@@ -113,6 +117,7 @@ public class LoanApprovalController : ControllerBase
     }
 
     // POST: api/loanapproval/{applicationId}/customer-decision
+    [Authorize(Roles = "Customer")]
     [HttpPost("{applicationId:int}/customer-decision")]
     public async Task<IActionResult> SubmitCustomerDecision(
         int applicationId,

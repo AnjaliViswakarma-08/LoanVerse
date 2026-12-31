@@ -1,6 +1,7 @@
 using FluentValidation;
 using LoanVerse.DTOs.Disbursement;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -21,6 +22,7 @@ public class DisbursementController : ControllerBase
     }
 
     // POST: api/disbursement/{applicationId}
+    [Authorize(Roles = "Admin")]
     [HttpPost("{applicationId:int}")]
     public async Task<IActionResult> InitiateDisbursement(
         int applicationId,
@@ -64,6 +66,7 @@ public class DisbursementController : ControllerBase
     }
 
     // GET: api/disbursement/{applicationId}/status
+    [Authorize]
     [HttpGet("{applicationId:int}/status")]
     public async Task<IActionResult> GetDisbursementStatus(int applicationId)
     {

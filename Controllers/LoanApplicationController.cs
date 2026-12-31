@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using FluentValidation;
 using LoanVerse.DTOs.LoanApplication;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -27,6 +29,7 @@ public class LoanApplicationController : ControllerBase
     }
 
     // POST: api/loanapplication
+    [Authorize(Roles = "Customer")]
     [HttpPost]
     public async Task<IActionResult> SubmitApplication(
         [FromBody] CreateLoanApplicationDto request)
@@ -69,6 +72,7 @@ public class LoanApplicationController : ControllerBase
     }
 
     // GET: api/loanapplication
+    [Authorize(Roles = "Admin,LoanOfficer")]
     [HttpGet]
     public async Task<IActionResult> GetAllApplications()
     {
@@ -77,6 +81,7 @@ public class LoanApplicationController : ControllerBase
     }
 
     // GET: api/loanapplication/{id}
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetApplicationById(int id)
     {
@@ -102,6 +107,7 @@ public class LoanApplicationController : ControllerBase
     }
 
     // GET: api/loanapplication/customer/{customerId}
+    [Authorize(Roles = "Customer,Admin,LoanOfficer")]
     [HttpGet("customer/{customerId:int}")]
     public async Task<IActionResult> GetApplicationsByCustomer(int customerId)
     {
@@ -111,6 +117,12 @@ public class LoanApplicationController : ControllerBase
             {
                 message = "Customer ID must be greater than zero."
             });
+        }
+
+        if (User.IsInRole("Customer") &&
+            User.FindFirstValue("customerId") != customerId.ToString())
+        {
+            return Forbid();
         }
 
         try
@@ -127,6 +139,7 @@ public class LoanApplicationController : ControllerBase
     }
 
     // PUT: api/loanapplication/{id}
+    [Authorize(Roles = "Customer")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateApplication(
         int id,
@@ -183,6 +196,7 @@ public class LoanApplicationController : ControllerBase
     }
 
     // PATCH: api/loanapplication/{id}/cancel
+    [Authorize(Roles = "Customer")]
     [HttpPatch("{id:int}/cancel")]
     public async Task<IActionResult> CancelApplication(int id)
     {
@@ -215,6 +229,7 @@ public class LoanApplicationController : ControllerBase
     }
 
     // GET: api/loanapplication/{id}/status
+    [Authorize]
     [HttpGet("{id:int}/status")]
     public async Task<IActionResult> GetApplicationStatus(int id)
     {
@@ -240,6 +255,7 @@ public class LoanApplicationController : ControllerBase
     }
 
     // POST: api/loanapplication/calculate-emi
+    [AllowAnonymous]
     [HttpPost("calculate-emi")]
     public async Task<IActionResult> CalculateEmi(
         [FromBody] CalculateEmiRequestDto request)

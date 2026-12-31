@@ -1,6 +1,7 @@
 using FluentValidation;
 using LoanVerse.DTOs.CibilKyc;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -21,6 +22,7 @@ public class CibilController : ControllerBase
     }
 
     // POST: api/cibil/check
+    [Authorize(Roles = "LoanOfficer,Admin")]
     [HttpPost("check")]
     public async Task<IActionResult> CheckCibil([FromBody] CibilCheckRequestDto request)
     {
@@ -49,6 +51,7 @@ public class CibilController : ControllerBase
     }
 
     // GET: api/cibil/customer/{customerId}
+    [Authorize]
     [HttpGet("customer/{customerId:int}")]
     public async Task<IActionResult> GetCustomerCibilHistory(int customerId)
     {
@@ -69,6 +72,7 @@ public class CibilController : ControllerBase
     }
 
     // GET: api/cibil/application/{applicationId}
+    [Authorize]
     [HttpGet("application/{applicationId:int}")]
     public async Task<IActionResult> GetApplicationCibil(int applicationId)
     {

@@ -1,6 +1,7 @@
 using FluentValidation;
 using LoanVerse.DTOs.ContactUs;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -24,6 +25,7 @@ public class ContactUsController : ControllerBase
     }
 
     // POST: api/contactus
+    [Authorize(Roles = "Customer")]
     [HttpPost]
     public async Task<IActionResult> SubmitSupportRequest(
         [FromBody] CreateContactUsDto request)
@@ -56,6 +58,7 @@ public class ContactUsController : ControllerBase
     }
 
     // GET: api/contactus?status=Open
+    [Authorize(Roles = "Admin,LoanOfficer")]
     [HttpGet]
     public async Task<IActionResult> GetAllSupportRequests([FromQuery] string? status)
     {
@@ -64,6 +67,7 @@ public class ContactUsController : ControllerBase
     }
 
     // GET: api/contactus/{id}
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetSupportRequestById(int id)
     {
@@ -79,6 +83,7 @@ public class ContactUsController : ControllerBase
     }
 
     // GET: api/contactus/customer/{customerId}
+    [Authorize(Roles = "Customer,Admin,LoanOfficer")]
     [HttpGet("customer/{customerId:int}")]
     public async Task<IActionResult> GetCustomerSupportRequests(int customerId)
     {
@@ -99,6 +104,7 @@ public class ContactUsController : ControllerBase
     }
 
     // PATCH: api/contactus/{id}/status
+    [Authorize(Roles = "Admin,LoanOfficer")]
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> UpdateStatus(
         int id,

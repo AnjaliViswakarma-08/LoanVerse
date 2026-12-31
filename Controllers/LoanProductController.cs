@@ -1,6 +1,7 @@
 using FluentValidation;
 using LoanVerse.DTOs.LoanProduct;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -24,6 +25,7 @@ public class LoanProductController : ControllerBase
     }
 
     // GET: api/loanproduct
+    [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> GetAllProducts()
     {
@@ -32,6 +34,7 @@ public class LoanProductController : ControllerBase
     }
 
     // GET: api/loanproduct/available
+    [AllowAnonymous]
     [HttpGet("available")]
     public async Task<IActionResult> GetAvailableProducts()
     {
@@ -40,6 +43,7 @@ public class LoanProductController : ControllerBase
     }
 
     // GET: api/loanproduct/{id}
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetProductById(int id)
     {
@@ -65,6 +69,7 @@ public class LoanProductController : ControllerBase
     }
 
     // POST: api/loanproduct
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> CreateProduct(
         [FromBody] CreateLoanProductDto request)
@@ -99,6 +104,7 @@ public class LoanProductController : ControllerBase
     }
 
     // PUT: api/loanproduct/{id}
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateProduct(
         int id,
@@ -147,6 +153,7 @@ public class LoanProductController : ControllerBase
     }
 
     // PATCH: api/loanproduct/{id}/status
+    [Authorize(Roles = "Admin")]
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> UpdateProductStatus(
         int id,

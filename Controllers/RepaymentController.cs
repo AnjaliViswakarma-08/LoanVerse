@@ -1,6 +1,7 @@
 using FluentValidation;
 using LoanVerse.DTOs.Repayment;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -21,6 +22,7 @@ public class RepaymentController : ControllerBase
     }
 
     // GET: api/repayment/{applicationId}/schedule
+    [Authorize]
     [HttpGet("{applicationId:int}/schedule")]
     public async Task<IActionResult> GetEmiSchedule(int applicationId)
     {
@@ -45,6 +47,7 @@ public class RepaymentController : ControllerBase
     }
 
     // GET: api/repayment/{applicationId}/history
+    [Authorize]
     [HttpGet("{applicationId:int}/history")]
     public async Task<IActionResult> GetRepaymentHistory(int applicationId)
     {
@@ -65,6 +68,7 @@ public class RepaymentController : ControllerBase
     }
 
     // POST: api/repayment
+    [Authorize(Roles = "Customer")]
     [HttpPost]
     public async Task<IActionResult> RecordRepayment(
         [FromBody] RecordRepaymentDto request)
@@ -106,6 +110,7 @@ public class RepaymentController : ControllerBase
     }
 
     // GET: api/repayment/{applicationId}/outstanding
+    [Authorize]
     [HttpGet("{applicationId:int}/outstanding")]
     public async Task<IActionResult> GetOutstandingBalance(int applicationId)
     {
@@ -130,6 +135,7 @@ public class RepaymentController : ControllerBase
     }
 
     // GET: api/repayment/overdue
+    [Authorize(Roles = "Admin,LoanOfficer")]
     [HttpGet("overdue")]
     public async Task<IActionResult> GetOverdueRepayments()
     {
@@ -138,6 +144,7 @@ public class RepaymentController : ControllerBase
     }
 
     // GET: api/repayment/{repaymentId}
+    [Authorize]
     [HttpGet("{repaymentId:int}")]
     public async Task<IActionResult> GetRepaymentById(int repaymentId)
     {

@@ -1,6 +1,7 @@
 using FluentValidation;
 using LoanVerse.DTOs.CibilKyc;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
@@ -21,6 +22,7 @@ public class KycController : ControllerBase
     }
 
     // POST: api/kyc/verify
+    [Authorize(Roles = "LoanOfficer,Admin")]
     [HttpPost("verify")]
     public async Task<IActionResult> VerifyKyc([FromBody] KycVerifyRequestDto request)
     {
@@ -49,6 +51,7 @@ public class KycController : ControllerBase
     }
 
     // GET: api/kyc/application/{applicationId}/status
+    [Authorize]
     [HttpGet("application/{applicationId:int}/status")]
     public async Task<IActionResult> GetKycStatus(int applicationId)
     {

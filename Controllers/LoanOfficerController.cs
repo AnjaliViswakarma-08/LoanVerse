@@ -1,12 +1,15 @@
+using System.Security.Claims;
 using FluentValidation;
 using LoanVerse.DTOs.LoanOfficer;
 using LoanVerse.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LoanVerse.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "LoanOfficer,Admin")]
 public class LoanOfficerController : ControllerBase
 {
     private readonly ILoanOfficerService _loanOfficerService;
@@ -70,6 +73,12 @@ public class LoanOfficerController : ControllerBase
             return BadRequest(new { message = "Officer ID must be greater than zero." });
         }
 
+        if (User.IsInRole("LoanOfficer") &&
+            User.FindFirstValue("employeeId") != id.ToString())
+        {
+            return Forbid();
+        }
+
         try
         {
             var applications = await _loanOfficerService.GetAssignedApplicationsAsync(id);
@@ -82,12 +91,18 @@ public class LoanOfficerController : ControllerBase
     }
 
     // GET: api/loanofficer/{id}/dashboard
+    [Authorize(Roles = "LoanOfficer")]
     [HttpGet("{id:int}/dashboard")]
     public async Task<IActionResult> GetOfficerDashboard(int id)
     {
         if (id <= 0)
         {
             return BadRequest(new { message = "Officer ID must be greater than zero." });
+        }
+
+        if (User.FindFirstValue("employeeId") != id.ToString())
+        {
+            return Forbid();
         }
 
         try
@@ -102,6 +117,7 @@ public class LoanOfficerController : ControllerBase
     }
 
     // PATCH: api/loanofficer/{id}/status
+    [Authorize(Roles = "Admin")]
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> UpdateOfficerStatus(
         int id,
@@ -186,6 +202,7 @@ public class LoanOfficerController : ControllerBase
     }
 
     // POST: api/loanofficer/applications/{id}/review
+    [Authorize(Roles = "LoanOfficer")]
     [HttpPost("applications/{id:int}/review")]
     public async Task<IActionResult> SubmitReview(
         int id,
@@ -222,6 +239,7 @@ public class LoanOfficerController : ControllerBase
     }
 
     // POST: api/loanofficer/applications/{id}/verify-kyc
+    [Authorize(Roles = "LoanOfficer")]
     [HttpPost("applications/{id:int}/verify-kyc")]
     public async Task<IActionResult> VerifyKyc(
         int id,
@@ -258,6 +276,7 @@ public class LoanOfficerController : ControllerBase
     }
 
     // POST: api/loanofficer/applications/{id}/check-cibil
+    [Authorize(Roles = "LoanOfficer")]
     [HttpPost("applications/{id:int}/check-cibil")]
     public async Task<IActionResult> CheckCibil(
         int id,
@@ -294,6 +313,7 @@ public class LoanOfficerController : ControllerBase
     }
 
     // POST: api/loanofficer/applications/{id}/recommendation
+    [Authorize(Roles = "LoanOfficer")]
     [HttpPost("applications/{id:int}/recommendation")]
     public async Task<IActionResult> SubmitRecommendation(
         int id,
