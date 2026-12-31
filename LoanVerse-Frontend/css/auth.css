@@ -1,0 +1,287 @@
+/* Split-screen layout for Login, Register, Forgot Password */
+
+.auth-page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1.08fr;
+    background: var(--white);
+}
+
+@media (max-width: 920px) {
+    .auth-page {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-side {
+        display: none;
+    }
+}
+
+.auth-side {
+    background: radial-gradient(circle at 18% 18%, rgba(168, 204, 163, 0.48), transparent 50%),
+                linear-gradient(160deg, #f3ede0 0%, #e4eee0 55%, #d4e4d0 100%);
+    color: var(--navy-900);
+    border-right: 1px solid var(--slate-200);
+    padding: 3rem 3.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.auth-side-content {
+    max-width: 440px;
+}
+
+.auth-side-content h1 {
+    font-size: 2.15rem;
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    margin-bottom: 1rem;
+}
+
+.auth-side-content p {
+    color: var(--navy-700);
+    font-size: 0.96rem;
+    margin-bottom: 2rem;
+}
+
+.auth-feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.auth-feature {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+}
+
+.auth-feature-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-full);
+    background: var(--white);
+    border: 1px solid var(--sage-300);
+    color: var(--primary-hover);
+    font-weight: 700;
+    font-size: 0.78rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.auth-feature strong {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--navy-950);
+}
+
+.auth-feature span {
+    font-size: 0.82rem;
+    color: var(--slate-600);
+}
+
+.auth-side-footer {
+    font-size: 0.8rem;
+    color: var(--slate-600);
+}
+
+.auth-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: 2.5rem 1.75rem 1.5rem;
+    background: var(--slate-50);
+}
+
+.auth-page-footer {
+    font-size: 0.78rem;
+    color: var(--slate-500);
+    text-align: center;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 470px;
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-xl);
+    padding: 2.25rem;
+    box-shadow: var(--shadow-md);
+}
+
+.auth-card-wide {
+    max-width: 580px;
+}
+
+.auth-mobile-brand {
+    display: none;
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 920px) {
+    .auth-mobile-brand {
+        display: block;
+    }
+}
+
+.auth-header {
+    margin-bottom: 1.5rem;
+}
+
+.auth-header h2 {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+}
+
+.auth-header p {
+    color: var(--slate-500);
+    font-size: 0.9rem;
+}
+
+/* Role segmented toggle */
+.role-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--slate-100);
+    border-radius: var(--radius-md);
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 1.35rem;
+}
+
+.role-tab {
+    border: none;
+    background: transparent;
+    padding: 0.58rem 0.75rem;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--slate-600);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.role-tab.active {
+    background: var(--white);
+    color: var(--navy-900);
+    box-shadow: var(--shadow-xs);
+}
+
+.auth-footer-links {
+    margin-top: 1.4rem;
+    text-align: center;
+    font-size: 0.86rem;
+    color: var(--slate-600);
+}
+
+.auth-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: -0.25rem 0 1.2rem;
+    font-size: 0.83rem;
+}
+
+/* Password Checklist */
+.pw-rules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.45rem;
+    font-size: 0.76rem;
+    color: var(--slate-500);
+}
+
+.pw-rule.pass {
+    color: var(--success);
+    font-weight: 600;
+}
+
+/* Stepper for forgot password */
+.stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1.65rem;
+}
+
+.stepper-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--slate-400);
+}
+
+.stepper-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-full);
+    background: var(--slate-100);
+    color: var(--slate-500);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.stepper-item.active {
+    color: var(--primary);
+}
+
+.stepper-item.active .stepper-circle {
+    background: var(--primary);
+    color: var(--white);
+}
+
+.stepper-item.done {
+    color: var(--success);
+}
+
+.stepper-item.done .stepper-circle {
+    background: var(--success);
+    color: var(--white);
+}
+
+.stepper-line {
+    flex: 1;
+    height: 1px;
+    background: var(--slate-200);
+}
+
+.otp-hint-box {
+    background: var(--warning-soft);
+    border: 1px dashed #c9923d;
+    color: #7c4f13;
+    border-radius: var(--radius-md);
+    padding: 0.7rem 0.9rem;
+    font-size: 0.84rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.otp-code-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    background: var(--white);
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid #e2be82;
+}

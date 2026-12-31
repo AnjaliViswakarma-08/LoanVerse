@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Loan Officer Dashboard — LoanVerse</title>
+    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="../index.html" class="brand brand-light">
+                    <span class="brand-mark">LV</span>
+                    <span>LoanVerse</span>
+                </a>
+            </div>
+            <div class="role-chip" style="background: #f7edda; border-color: #e4cfa3; color: #8a5a18;">Loan Officer</div>
+
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-item active" data-tab="overview"><span>Overview</span></button>
+                <button type="button" class="nav-item" data-tab="pending"><span>Pending Queue</span></button>
+                <button type="button" class="nav-item" data-tab="assigned"><span>My Assigned Loans</span></button>
+                <button type="button" class="nav-item" data-tab="overdue"><span>Overdue EMIs</span></button>
+                <button type="button" class="nav-item" data-tab="support"><span>Support &amp; Alerts</span></button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-mini">
+                    <div class="user-avatar" id="userAvatar" style="background: linear-gradient(135deg, #c29248, #9d6f29);">LO</div>
+                    <div>
+                        <strong id="sidebarUserName">Loan Officer</strong>
+                        <span id="sidebarUserEmail">—</span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm btn-block" id="logoutBtn">
+                    Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+                    <h1 class="topbar-title" id="topbarTitle">Overview</h1>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-outline btn-sm" id="refreshAllBtn">Refresh Data</button>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- OVERVIEW -->
+                <section class="tab-pane active" id="tab-overview">
+                    <div class="kpi-grid">
+                        <div class="kpi-card"><div class="kpi-label">Total Assigned</div><div class="kpi-value" id="kpiTotal">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Pending Review</div><div class="kpi-value text-warning" id="kpiPending">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Rec. for Approval</div><div class="kpi-value text-success" id="kpiRecApprove">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Rec. for Rejection</div><div class="kpi-value text-danger" id="kpiRecReject">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Final Approved</div><div class="kpi-value" id="kpiApproved">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Final Rejected</div><div class="kpi-value" id="kpiRejected">0</div></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">My Assigned Applications</div>
+                                <div class="card-subtitle">Open any application to review, verify KYC/CIBIL, and submit recommendation</div>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" data-goto-tab="assigned">View All</button>
+                        </div>
+                        <div class="table-wrap" id="overviewAssignedTable"></div>
+                    </div>
+                </section>
+
+                <!-- PENDING QUEUE -->
+                <section class="tab-pane" id="tab-pending">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Pending Loan Applications Queue</div>
+                                <div class="card-subtitle">Claim unassigned applications or review your assigned items</div>
+                            </div>
+                        </div>
+                        <div class="table-wrap" id="pendingTable"></div>
+                    </div>
+                </section>
+
+                <!-- ASSIGNED -->
+                <section class="tab-pane" id="tab-assigned">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">My Assigned Applications</div>
+                                <div class="card-subtitle">Complete Start Review → Verify KYC → Check CIBIL → Submit Recommendation</div>
+                            </div>
+                        </div>
+                        <div class="table-wrap" id="assignedTable"></div>
+                    </div>
+                </section>
+
+                <!-- OVERDUE -->
+                <section class="tab-pane" id="tab-overdue">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Overdue EMI Installments</div>
+                                <div class="card-subtitle">Installments past due date across active loans</div>
+                            </div>
+                        </div>
+                        <div class="table-wrap" id="overdueTable"></div>
+                    </div>
+                </section>
+
+                <!-- SUPPORT & ALERTS -->
+                <section class="tab-pane" id="tab-support">
+                    <div class="form-row" style="grid-template-columns: 1.35fr 0.65fr; align-items: start;">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Customer Support Tickets</div>
+                            </div>
+                            <div class="table-wrap" id="officerSupportTable"></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Send Customer Alert</div>
+                            </div>
+                            <div class="card-body">
+                                <div id="notifAlert" class="alert hidden"></div>
+                                <form id="sendNotifForm" novalidate>
+                                    <div class="form-group">
+                                        <label class="form-label" for="notifAppId">Select Customer / Loan *</label>
+                                        <select class="form-control" id="notifAppId" name="applicationId" required>
+                                            <option value="">No applications available</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="notifMsg">Message *</label>
+                                        <textarea class="form-control" id="notifMsg" name="notificationMessage" maxlength="500" placeholder="e.g., Your KYC verification is complete." required></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-block" id="sendNotifBtn">Send Notification</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="app-footer">
+                <span>© 2026 LoanVerse · Loan Officer Workspace</span>
+                <span>Secure Digital Lending</span>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Reusable Modal -->
+    <div class="modal-backdrop hidden" id="modalBackdrop">
+        <div class="modal modal-lg" id="modalBox">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Review Workspace</h3>
+                <button type="button" class="modal-close" id="modalCloseBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer" id="modalFooter"></div>
+        </div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/officer.js"></script>
+</body>
+</html>

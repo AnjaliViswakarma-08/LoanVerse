@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — LoanVerse</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/auth.css" />
+</head>
+<body>
+    <div class="auth-page">
+        <aside class="auth-side">
+            <a href="index.html" class="brand brand-light">
+                <span class="brand-mark">LV</span>
+                <span>LoanVerse</span>
+            </a>
+
+            <div class="auth-side-content">
+                <h1>Role-based sign in, built for secure lending.</h1>
+                <p>Sign in once and LoanVerse automatically redirects you to your authorized workspace based on your account role.</p>
+
+                <div class="auth-feature-list">
+                    <div class="auth-feature">
+                        <span class="auth-feature-dot">1</span>
+                        <div>
+                            <strong>Customers</strong>
+                            <span>Track loan applications, accept offers &amp; pay EMIs.</span>
+                        </div>
+                    </div>
+                    <div class="auth-feature">
+                        <span class="auth-feature-dot">2</span>
+                        <div>
+                            <strong>Loan Officers</strong>
+                            <span>Review assigned loans, run KYC/CIBIL &amp; recommend.</span>
+                        </div>
+                    </div>
+                    <div class="auth-feature">
+                        <span class="auth-feature-dot">3</span>
+                        <div>
+                            <strong>Administrators</strong>
+                            <span>Manage employees, products, approvals &amp; disbursements.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-side-footer">LoanVerse — B-Loan Origination System</div>
+        </aside>
+
+        <main class="auth-main">
+            <div class="auth-card">
+                <div class="auth-mobile-brand">
+                    <a href="index.html" class="brand">
+                        <span class="brand-mark">LV</span>
+                        <span>LoanVerse</span>
+                    </a>
+                </div>
+
+                <div class="auth-header">
+                    <h2>Welcome back</h2>
+                    <p id="loginSubtitle">Sign in with your Customer account credentials.</p>
+                </div>
+
+                <div class="role-tabs" role="tablist">
+                    <button type="button" class="role-tab active" data-login-type="customer">Customer</button>
+                    <button type="button" class="role-tab" data-login-type="employee">Staff (Officer / Admin)</button>
+                </div>
+
+                <div id="loginAlert" class="alert hidden"></div>
+
+                <form id="loginForm" novalidate>
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email Address</label>
+                        <input class="form-control" type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="input-with-action">
+                            <input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required />
+                            <button type="button" class="input-action-btn" data-toggle-password="password">Show</button>
+                        </div>
+                    </div>
+
+                    <div class="auth-meta-row" id="forgotRow">
+                        <span class="text-muted">Forgot your customer password?</span>
+                        <a href="forgot-password.html">Reset via OTP</a>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="loginBtn">Sign In</button>
+                </form>
+
+                <div class="auth-footer-links" id="registerPrompt">
+                    Don't have an account? <a href="register.html">Create a customer account</a>
+                </div>
+                <div class="auth-footer-links mt-2">
+                    <a href="index.html" class="text-muted">← Back to home</a>
+                </div>
+            </div>
+
+            <footer class="auth-page-footer">
+                © 2026 LoanVerse · Digital Loan Origination
+            </footer>
+        </main>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customer Dashboard — LoanVerse</title>
+    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="../index.html" class="brand brand-light">
+                    <span class="brand-mark">LV</span>
+                    <span>LoanVerse</span>
+                </a>
+            </div>
+            <div class="role-chip">Customer Portal</div>
+
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-item active" data-tab="overview"><span>Overview</span></button>
+                <button type="button" class="nav-item" data-tab="products"><span>Loan Products</span></button>
+                <button type="button" class="nav-item" data-tab="apply"><span>Apply for Loan</span></button>
+                <button type="button" class="nav-item" data-tab="applications"><span>My Applications</span></button>
+                <button type="button" class="nav-item" data-tab="repayments"><span>Repayments &amp; EMI</span></button>
+                <button type="button" class="nav-item" data-tab="notifications">
+                    <span>Notifications</span>
+                    <span class="nav-badge hidden" id="unreadBadge">0</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="support"><span>Support</span></button>
+                <button type="button" class="nav-item" data-tab="feedback"><span>Feedback</span></button>
+                <button type="button" class="nav-item" data-tab="profile"><span>My Profile</span></button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-mini">
+                    <div class="user-avatar" id="userAvatar">CU</div>
+                    <div>
+                        <strong id="sidebarUserName">Customer</strong>
+                        <span id="sidebarUserEmail">—</span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm btn-block" id="logoutBtn">
+                    Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+                    <h1 class="topbar-title" id="topbarTitle">Overview</h1>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-primary btn-sm" data-goto-tab="apply">+ Apply for Loan</button>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- OVERVIEW -->
+                <section class="tab-pane active" id="tab-overview">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Total Applications</div>
+                            <div class="kpi-value" id="kpiTotalApps">0</div>
+                            <div class="kpi-sub">All submitted requests</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Active / Disbursed Loans</div>
+                            <div class="kpi-value" id="kpiDisbursed">0</div>
+                            <div class="kpi-sub">Currently being repaid</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Total Outstanding</div>
+                            <div class="kpi-value" id="kpiOutstanding">₹0</div>
+                            <div class="kpi-sub">Across active loans</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Unread Alerts</div>
+                            <div class="kpi-value" id="kpiUnread">0</div>
+                            <div class="kpi-sub">Application &amp; EMI updates</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Recent Loan Applications</div>
+                                <div class="card-subtitle">Track progress or take action on approved offers</div>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" data-goto-tab="applications">View All</button>
+                        </div>
+                        <div class="table-wrap" id="overviewAppsTable"></div>
+                    </div>
+                </section>
+
+                <!-- PRODUCTS -->
+                <section class="tab-pane" id="tab-products">
+                    <div class="products-grid" id="customerProductsGrid"></div>
+                </section>
+
+                <!-- APPLY -->
+                <section class="tab-pane" id="tab-apply">
+                    <div class="card" style="max-width: 720px;">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Submit New Loan Application</div>
+                                <div class="card-subtitle">Choose an active product and estimate your monthly EMI before applying</div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="applyAlert" class="alert hidden"></div>
+                            <form id="applyForm" novalidate>
+                                <div class="form-group">
+                                    <label class="form-label" for="applyProduct">Loan Product *</label>
+                                    <select class="form-control" id="applyProduct" name="productId" required></select>
+                                    <div class="form-hint" id="applyProductHint">Select a product to view interest rate and amount limits.</div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="applyAmount">Requested Amount (₹) *</label>
+                                        <input class="form-control num" type="number" id="applyAmount" name="requestedAmount" min="1" step="1000" required />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="applyTenure">Tenure (Months) *</label>
+                                        <input class="form-control num" type="number" id="applyTenure" name="tenureMonths" min="1" max="360" value="24" required />
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="applyIncome">Monthly Income (₹) *</label>
+                                        <input class="form-control num" type="number" id="applyIncome" name="monthlyIncome" min="1" step="500" required />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Estimated Monthly EMI</label>
+                                        <div class="form-control num" id="applyEmiPreview" style="background: var(--slate-50); font-weight: 700; color: var(--primary);">—</div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="applyPurpose">Loan Purpose *</label>
+                                    <textarea class="form-control" id="applyPurpose" name="loanPurpose" maxlength="500" placeholder="Describe how you plan to use this loan" required></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-lg" id="applySubmitBtn">Submit Application</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- MY APPLICATIONS -->
+                <section class="tab-pane" id="tab-applications">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">My Loan Applications</div>
+                                <div class="card-subtitle">Edit submitted apps, cancel early requests, or accept approved offers</div>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" id="refreshAppsBtn">Refresh</button>
+                        </div>
+                        <div class="table-wrap" id="applicationsTable"></div>
+                    </div>
+                </section>
+
+                <!-- REPAYMENTS -->
+                <section class="tab-pane" id="tab-repayments">
+                    <div class="card mb-4">
+                        <div class="card-body" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem;">
+                            <div class="form-group" style="margin: 0; min-width: 280px; flex: 1;">
+                                <label class="form-label" for="repayLoanSelect">Select Disbursed / Closed Loan</label>
+                                <select class="form-control" id="repayLoanSelect"></select>
+                            </div>
+                            <button type="button" class="btn btn-success" id="openPayModalBtn" disabled>Make Repayment</button>
+                        </div>
+                    </div>
+
+                    <div id="repaymentContent">
+                        <div class="card"><div class="empty-state"><h4>Select a disbursed loan</h4><p>Once a loan is disbursed, your EMI schedule and repayment options will appear here.</p></div></div>
+                    </div>
+                </section>
+
+                <!-- NOTIFICATIONS -->
+                <section class="tab-pane" id="tab-notifications">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Notifications</div>
+                                <div class="card-subtitle">Updates about your applications and repayments</div>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" id="markAllReadBtn">Mark All Read</button>
+                        </div>
+                        <div id="notificationsList"></div>
+                    </div>
+                </section>
+
+                <!-- SUPPORT -->
+                <section class="tab-pane" id="tab-support">
+                    <div class="form-row" style="grid-template-columns: 0.9fr 1.1fr; align-items: start;">
+                        <div class="card">
+                            <div class="card-header"><div class="card-title">Submit Support Request</div></div>
+                            <div class="card-body">
+                                <div id="supportAlert" class="alert hidden"></div>
+                                <form id="supportForm" novalidate>
+                                    <div class="form-group">
+                                        <label class="form-label" for="supportAppId">Loan Application *</label>
+                                        <select class="form-control" id="supportAppId" name="applicationId" required></select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="supportSubject">Subject *</label>
+                                        <input class="form-control" type="text" id="supportSubject" name="subject" maxlength="200" required />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="supportDesc">Description *</label>
+                                        <textarea class="form-control" id="supportDesc" name="description" maxlength="2000" required></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-block" id="supportSubmitBtn">Send Request</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><div class="card-title">My Support Tickets</div></div>
+                            <div class="table-wrap" id="supportTable"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- FEEDBACK -->
+                <section class="tab-pane" id="tab-feedback">
+                    <div class="form-row" style="grid-template-columns: 0.85fr 1.15fr; align-items: start;">
+                        <div class="card">
+                            <div class="card-header"><div class="card-title">Share Feedback</div></div>
+                            <div class="card-body">
+                                <div id="feedbackAlert" class="alert hidden"></div>
+                                <form id="feedbackForm" novalidate>
+                                    <div class="form-group">
+                                        <label class="form-label" for="feedbackSuggestion">Suggestion *</label>
+                                        <textarea class="form-control" id="feedbackSuggestion" name="suggestion" maxlength="1000" placeholder="Tell us how we can improve LoanVerse..." required></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-block" id="feedbackSubmitBtn">Submit Feedback</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><div class="card-title">My Previous Feedback</div></div>
+                            <div class="table-wrap" id="feedbackTable"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PROFILE -->
+                <section class="tab-pane" id="tab-profile">
+                    <div class="card" style="max-width: 720px;">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Customer Profile</div>
+                                <div class="card-subtitle">View your identity details and update contact information</div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="detail-grid mb-4" id="profileReadonly"></div>
+                            <hr style="border: none; border-top: 1px solid var(--slate-200); margin: 1.25rem 0;" />
+                            <div id="profileAlert" class="alert hidden"></div>
+                            <form id="profileForm" novalidate>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="profFullName">Full Name *</label>
+                                        <input class="form-control" type="text" id="profFullName" name="fullName" maxlength="100" required />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="profDob">Date of Birth *</label>
+                                        <input class="form-control" type="date" id="profDob" name="dateOfBirth" required />
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="profEmail">Registered Email</label>
+                                        <input class="form-control" type="email" id="profEmail" name="registeredEmail" maxlength="150" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="profMobile">Registered Mobile</label>
+                                        <input class="form-control" type="tel" id="profMobile" name="registeredMobile" maxlength="10" />
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="profAddress">Residential Address</label>
+                                    <input class="form-control" type="text" id="profAddress" name="residentialAddress" maxlength="300" />
+                                </div>
+                                <button type="submit" class="btn btn-primary" id="profileSaveBtn">Save Changes</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="app-footer">
+                <span>© 2026 LoanVerse · Customer Portal</span>
+                <span>Secure Digital Lending</span>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Reusable Modal -->
+    <div class="modal-backdrop hidden" id="modalBackdrop">
+        <div class="modal" id="modalBox">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Modal</h3>
+                <button type="button" class="modal-close" id="modalCloseBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer" id="modalFooter"></div>
+        </div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/customer.js"></script>
+</body>
+</html>

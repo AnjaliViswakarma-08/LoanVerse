@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard — LoanVerse</title>
+    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="../index.html" class="brand brand-light">
+                    <span class="brand-mark">LV</span>
+                    <span>LoanVerse</span>
+                </a>
+            </div>
+            <div class="role-chip" style="background: #dcece0; border-color: #aecbb4; color: #2f5e3e;">Admin Console</div>
+
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-item active" data-tab="overview"><span>Overview</span></button>
+                <button type="button" class="nav-item" data-tab="decisions"><span>Pending Decisions</span></button>
+                <button type="button" class="nav-item" data-tab="applications"><span>All Applications</span></button>
+                <button type="button" class="nav-item" data-tab="employees"><span>Employees</span></button>
+                <button type="button" class="nav-item" data-tab="products"><span>Loan Products</span></button>
+                <button type="button" class="nav-item" data-tab="overdue"><span>Overdue EMIs</span></button>
+                <button type="button" class="nav-item" data-tab="support"><span>Support &amp; Feedback</span></button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-mini">
+                    <div class="user-avatar" id="userAvatar" style="background: linear-gradient(135deg, #528261, #386347);">AD</div>
+                    <div>
+                        <strong id="sidebarUserName">Administrator</strong>
+                        <span id="sidebarUserEmail">—</span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm btn-block" id="logoutBtn">
+                    Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+                    <h1 class="topbar-title" id="topbarTitle">Overview</h1>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-outline btn-sm" id="refreshAdminBtn">Refresh Data</button>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- OVERVIEW -->
+                <section class="tab-pane active" id="tab-overview">
+                    <div class="kpi-grid">
+                        <div class="kpi-card"><div class="kpi-label">Total Customers</div><div class="kpi-value" id="kpiCustomers">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Total Applications</div><div class="kpi-value" id="kpiTotalApps">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Pending Pipeline</div><div class="kpi-value text-warning" id="kpiPending">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Awaiting Decision</div><div class="kpi-value" style="color: var(--info);" id="kpiAwaiting">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Approved / Active</div><div class="kpi-value text-success" id="kpiApproved">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Rejected</div><div class="kpi-value text-danger" id="kpiRejected">0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Total Disbursed</div><div class="kpi-value text-success" id="kpiDisbursed">₹0</div></div>
+                        <div class="kpi-card"><div class="kpi-label">Active Loan Officers</div><div class="kpi-value" id="kpiOfficers">0</div></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Applications Awaiting Final Decision</div>
+                                <div class="card-subtitle">Approve or reject applications recommended by loan officers</div>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" data-goto-tab="decisions">Manage</button>
+                        </div>
+                        <div class="table-wrap" id="overviewDecisionsTable"></div>
+                    </div>
+                </section>
+
+                <!-- PENDING DECISIONS -->
+                <section class="tab-pane" id="tab-decisions">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Pending Admin Approvals</div>
+                                <div class="card-subtitle">Applications in RecommendedForApproval / RecommendedForRejection status</div>
+                            </div>
+                        </div>
+                        <div class="table-wrap" id="decisionsTable"></div>
+                    </div>
+                </section>
+
+                <!-- ALL APPLICATIONS -->
+                <section class="tab-pane" id="tab-applications">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">All Loan Applications</div>
+                                <div class="card-subtitle">Assign/reassign officers, approve, reject, disburse, or inspect schedules</div>
+                            </div>
+                            <select class="form-control" id="appStatusFilter" style="width: 210px; padding: 0.45rem 0.7rem;">
+                                <option value="">All Statuses</option>
+                                <option value="Submitted">Submitted</option>
+                                <option value="Assigned">Assigned</option>
+                                <option value="UnderReview">UnderReview</option>
+                                <option value="KycVerified">KycVerified</option>
+                                <option value="RecommendedForApproval">RecommendedForApproval</option>
+                                <option value="RecommendedForRejection">RecommendedForRejection</option>
+                                <option value="Approved">Approved</option>
+                                <option value="OfferAccepted">OfferAccepted</option>
+                                <option value="Disbursed">Disbursed</option>
+                                <option value="Closed">Closed</option>
+                                <option value="Rejected">Rejected</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="table-wrap" id="allAppsTable"></div>
+                    </div>
+                </section>
+
+                <!-- EMPLOYEES -->
+                <section class="tab-pane" id="tab-employees">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Employee Management</div>
+                                <div class="card-subtitle">Create and manage Admin &amp; Loan Officer accounts</div>
+                            </div>
+                            <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                                <select class="form-control" id="empRoleFilter" style="width:155px; padding:0.42rem 0.65rem;">
+                                    <option value="">All Roles</option>
+                                    <option value="LoanOfficer">LoanOfficer</option>
+                                    <option value="Admin">Admin</option>
+                                </select>
+                                <button type="button" class="btn btn-primary btn-sm" id="addEmployeeBtn">+ New Employee</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap" id="employeesTable"></div>
+                    </div>
+                </section>
+
+                <!-- PRODUCTS -->
+                <section class="tab-pane" id="tab-products">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Loan Product Management</div>
+                                <div class="card-subtitle">Configure interest rates, loan limits, and active availability</div>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" id="addProductBtn">+ New Product</button>
+                        </div>
+                        <div class="table-wrap" id="productsTable"></div>
+                    </div>
+                </section>
+
+                <!-- OVERDUE -->
+                <section class="tab-pane" id="tab-overdue">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Overdue Repayments</div>
+                                <div class="card-subtitle">Installments past their due date</div>
+                            </div>
+                        </div>
+                        <div class="table-wrap" id="adminOverdueTable"></div>
+                    </div>
+                </section>
+
+                <!-- SUPPORT & FEEDBACK -->
+                <section class="tab-pane" id="tab-support">
+                    <div class="card mb-4">
+                        <div class="card-header"><div class="card-title">Support Tickets (Contact Us)</div></div>
+                        <div class="table-wrap" id="adminSupportTable"></div>
+                    </div>
+
+                    <div class="form-row" style="grid-template-columns: 1.25fr 0.75fr; align-items: start;">
+                        <div class="card">
+                            <div class="card-header"><div class="card-title">Customer Feedback</div></div>
+                            <div class="table-wrap" id="adminFeedbackTable"></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><div class="card-title">Send Notification</div></div>
+                            <div class="card-body">
+                                <div id="adminNotifAlert" class="alert hidden"></div>
+                                <form id="adminNotifForm" novalidate>
+                                    <div class="form-group">
+                                        <label class="form-label" for="adminNotifAppId">Select Customer / Loan *</label>
+                                        <select class="form-control" id="adminNotifAppId" required>
+                                            <option value="">No applications available</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="adminNotifMsg">Message *</label>
+                                        <textarea class="form-control" id="adminNotifMsg" maxlength="500" required></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-block" id="adminNotifBtn">Send Alert</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="app-footer">
+                <span>© 2026 LoanVerse · Admin Console</span>
+                <span>Secure Digital Lending</span>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Reusable Modal -->
+    <div class="modal-backdrop hidden" id="modalBackdrop">
+        <div class="modal" id="modalBox">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Modal</h3>
+                <button type="button" class="modal-close" id="modalCloseBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer" id="modalFooter"></div>
+        </div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/admin.js"></script>
+</body>
+</html>

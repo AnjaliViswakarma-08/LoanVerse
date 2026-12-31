@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customer Registration — LoanVerse</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/auth.css" />
+</head>
+<body>
+    <div class="auth-page">
+        <aside class="auth-side">
+            <a href="index.html" class="brand brand-light">
+                <span class="brand-mark">LV</span>
+                <span>LoanVerse</span>
+            </a>
+
+            <div class="auth-side-content">
+                <h1>Open your borrower account in minutes.</h1>
+                <p>Register once to explore personalized loan products, calculate EMIs, submit applications, and manage repayments online.</p>
+
+                <div class="auth-feature-list">
+                    <div class="auth-feature">
+                        <span class="auth-feature-dot">✓</span>
+                        <div>
+                            <strong>Instant Availability Checks</strong>
+                            <span>Real-time duplicate verification for Email and PAN.</span>
+                        </div>
+                    </div>
+                    <div class="auth-feature">
+                        <span class="auth-feature-dot">✓</span>
+                        <div>
+                            <strong>BCrypt-Protected Passwords</strong>
+                            <span>Your credentials are securely hashed before storage.</span>
+                        </div>
+                    </div>
+                    <div class="auth-feature">
+                        <span class="auth-feature-dot">✓</span>
+                        <div>
+                            <strong>Live Status Tracking</strong>
+                            <span>Follow your application from submission to disbursement.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-side-footer">Note: Use dummy test data only for ILP demonstrations.</div>
+        </aside>
+
+        <main class="auth-main">
+            <div class="auth-card auth-card-wide">
+                <div class="auth-mobile-brand">
+                    <a href="index.html" class="brand">
+                        <span class="brand-mark">LV</span>
+                        <span>LoanVerse</span>
+                    </a>
+                </div>
+
+                <div class="auth-header">
+                    <h2>Create your customer account</h2>
+                    <p>Fill in your details below to start applying for loans.</p>
+                </div>
+
+                <div id="registerAlert" class="alert hidden"></div>
+
+                <form id="registerForm" novalidate>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="fullName">Full Name *</label>
+                            <input class="form-control" type="text" id="fullName" name="fullName" placeholder="e.g., Aarav Sharma" maxlength="100" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="dateOfBirth">Date of Birth *</label>
+                            <input class="form-control" type="date" id="dateOfBirth" name="dateOfBirth" required />
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="panNumber">
+                                <span>PAN Number *</span>
+                                <span id="panStatus" class="availability-pill hidden"></span>
+                            </label>
+                            <input class="form-control" type="text" id="panNumber" name="panNumber" placeholder="ABCDE1234F" maxlength="10" style="text-transform: uppercase;" required />
+                            <div class="form-hint">Format: 5 letters, 4 digits, 1 letter (test PAN)</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="phoneNumber">Mobile Number *</label>
+                            <input class="form-control" type="tel" id="phoneNumber" name="phoneNumber" placeholder="9876543210" maxlength="10" required />
+                            <div class="form-hint">10-digit Indian mobile starting with 6–9</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="email">
+                            <span>Login Email *</span>
+                            <span id="emailStatus" class="availability-pill hidden"></span>
+                        </label>
+                        <input class="form-control" type="email" id="email" name="email" placeholder="you@loanverse.com" maxlength="150" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="residentialAddress">Residential Address</label>
+                        <input class="form-control" type="text" id="residentialAddress" name="residentialAddress" placeholder="Street, City, State" maxlength="300" />
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="registeredEmail">Bank Registered Email (Optional)</label>
+                            <input class="form-control" type="email" id="registeredEmail" name="registeredEmail" placeholder="Defaults to login email" maxlength="150" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="registeredMobile">Bank Registered Mobile (Optional)</label>
+                            <input class="form-control" type="tel" id="registeredMobile" name="registeredMobile" placeholder="Defaults to mobile" maxlength="10" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="password">Password *</label>
+                        <div class="input-with-action">
+                            <input class="form-control" type="password" id="password" name="password" placeholder="Create a strong password" required />
+                            <button type="button" class="input-action-btn" data-toggle-password="password">Show</button>
+                        </div>
+                        <div class="pw-rules" id="pwRules">
+                            <span class="pw-rule" data-rule="len">• At least 8 chars</span>
+                            <span class="pw-rule" data-rule="upper">• 1 uppercase letter</span>
+                            <span class="pw-rule" data-rule="lower">• 1 lowercase letter</span>
+                            <span class="pw-rule" data-rule="digit">• 1 number</span>
+                            <span class="pw-rule" data-rule="special">• 1 special character</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block btn-lg mt-2" id="registerBtn">Create Account</button>
+                </form>
+
+                <div class="auth-footer-links">
+                    Already registered? <a href="login.html">Sign in here</a>
+                </div>
+            </div>
+
+            <footer class="auth-page-footer">
+                © 2026 LoanVerse · Digital Loan Origination
+            </footer>
+        </main>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/register.js"></script>
+</body>
+</html>
