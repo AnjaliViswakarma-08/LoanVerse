@@ -12,17 +12,20 @@ public class LoanOfficerService : ILoanOfficerService
     private readonly ILoanOfficerRepository _loanOfficerRepository;
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly INotificationRepository _notificationRepository;
+    private readonly IEmailService _emailService;
     private readonly IMapper _mapper;
 
     public LoanOfficerService(
         ILoanOfficerRepository loanOfficerRepository,
         ILoanApplicationRepository loanApplicationRepository,
         INotificationRepository notificationRepository,
+        IEmailService emailService,
         IMapper mapper)
     {
         _loanOfficerRepository = loanOfficerRepository;
         _loanApplicationRepository = loanApplicationRepository;
         _notificationRepository = notificationRepository;
+        _emailService = emailService;
         _mapper = mapper;
     }
 
@@ -184,6 +187,36 @@ public class LoanOfficerService : ILoanOfficerService
 
         await _loanApplicationRepository.SaveChangesAsync();
 
+        var customerEmail = GetCustomerEmail(application.Customer);
+
+        await _emailService.SendNotificationEmailAsync(
+            customerEmail,
+            application.Customer.FullName,
+            $"LoanVerse — Officer Assigned to Your {application.LoanProduct.ProductName}",
+            "Loan Officer Assigned",
+            $"Loan officer {officer.FullName} has been assigned to review your {application.LoanProduct.ProductName} application.",
+            "Assigned",
+            new[]
+            {
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Assigned Officer", officer.FullName)
+            });
+
+        await _emailService.SendNotificationEmailAsync(
+            officer.Email,
+            officer.FullName,
+            $"LoanVerse — New {application.LoanProduct.ProductName} Assigned",
+            "Application Assigned to You",
+            $"You have claimed a {application.LoanProduct.ProductName} application from {application.Customer.FullName}.",
+            "Assigned",
+            new[]
+            {
+                ("Customer", application.Customer.FullName),
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Requested Amount", $"₹{application.RequestedAmount:N2}")
+            },
+            "Sign in to the Loan Officer Workspace to complete review, KYC, and CIBIL verification.");
+
         var updated = await _loanApplicationRepository.GetByIdAsync(applicationId);
         return _mapper.Map<OfficerApplicationDetailDto>(updated!);
     }
@@ -291,6 +324,18 @@ public class LoanOfficerService : ILoanOfficerService
         }
 
         await _loanOfficerRepository.SaveChangesAsync();
+
+        if (isMatch)
+        {
+            await _emailService.SendNotificationEmailAsync(
+                GetCustomerEmail(application.Customer),
+                application.Customer.FullName,
+                $"LoanVerse — KYC Verified for Your {application.LoanProduct.ProductName}",
+                "KYC Verification Complete",
+                $"Your KYC verification for your {application.LoanProduct.ProductName} application has been completed successfully.",
+                "KYC Verified",
+                new[] { ("Loan Product", application.LoanProduct.ProductName) });
+        }
 
         return _mapper.Map<CibilKycSummaryDto>(cibilRecord);
     }
@@ -402,6 +447,29 @@ public class LoanOfficerService : ILoanOfficerService
 
         await _loanApplicationRepository.SaveChangesAsync();
 
+        await _emailService.SendNotificationEmailAsync(
+            GetCustomerEmail(application.Customer),
+            application.Customer.FullName,
+            $"LoanVerse — Review Completed for Your {application.LoanProduct.ProductName}",
+            "Review Complete",
+            $"Our loan officer has completed reviewing your {application.LoanProduct.ProductName} application. It is now awaiting final Admin decision.",
+            "Pending Final Decision",
+            new[] { ("Loan Product", application.LoanProduct.ProductName) });
+
+        await _emailService.NotifyAdminsAsync(
+            $"LoanVerse — {application.LoanProduct.ProductName} Ready for Decision",
+            "Officer Recommendation Submitted",
+            $"{application.AssignedOfficer?.FullName ?? "Loan Officer"} recommended {(approve ? "APPROVAL" : "REJECTION")} for {application.Customer.FullName}'s {application.LoanProduct.ProductName} application.",
+            approve ? "Recommended: Approve" : "Recommended: Reject",
+            new[]
+            {
+                ("Customer", application.Customer.FullName),
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Requested Amount", $"₹{application.RequestedAmount:N2}"),
+                ("CIBIL Score", application.CibilDetails.CibilScore?.ToString() ?? "—"),
+                ("Remarks", request.Remarks?.Trim() ?? "—")
+            });
+
         return new ReviewActionResponseDto
         {
             ApplicationId = application.ApplicationId,
@@ -474,5 +542,12 @@ public class LoanOfficerService : ILoanOfficerService
         score += panOffset;
 
         return Math.Clamp(score, 300, 900);
+    }
+
+    private static string? GetCustomerEmail(Customer customer)
+    {
+        return string.IsNullOrWhiteSpace(customer.RegisteredEmail)
+            ? customer.User?.Email
+            : customer.RegisteredEmail;
     }
 }

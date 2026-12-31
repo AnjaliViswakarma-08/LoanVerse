@@ -9,11 +9,16 @@ namespace LoanVerse.Services;
 public class CustomerService : ICustomerService
 {
     private readonly ICustomerRepository _customerRepository;
+    private readonly IEmailService _emailService;
     private readonly IMapper _mapper;
 
-    public CustomerService(ICustomerRepository customerRepository, IMapper mapper) 
+    public CustomerService(
+        ICustomerRepository customerRepository,
+        IEmailService emailService,
+        IMapper mapper)
     {
         _customerRepository = customerRepository;
+        _emailService = emailService;
         _mapper = mapper;
     }
 
@@ -50,6 +55,18 @@ public class CustomerService : ICustomerService
 
         await _customerRepository.AddCustomerWithUserAsync(
             customer, user);
+
+        var recipientEmail = string.IsNullOrWhiteSpace(customer.RegisteredEmail)
+            ? user.Email
+            : customer.RegisteredEmail;
+
+        await _emailService.SendNotificationEmailAsync(
+            recipientEmail,
+            customer.FullName,
+            "Welcome to LoanVerse!",
+            "Your Account Is Ready",
+            "Thank you for registering with LoanVerse. You can now explore active loan products, estimate EMIs, and submit applications online.",
+            "Account Active");
 
         return _mapper.Map<CustomerResponseDto>(customer);
     }

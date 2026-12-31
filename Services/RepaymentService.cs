@@ -13,6 +13,7 @@ public class RepaymentService : IRepaymentService
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly IRepaymentRepository _repaymentRepository;
     private readonly INotificationRepository _notificationRepository;
+    private readonly IEmailService _emailService;
     private readonly IMapper _mapper;
 
     private static readonly string[] ActiveLoanStatuses =
@@ -25,11 +26,13 @@ public class RepaymentService : IRepaymentService
         ILoanApplicationRepository loanApplicationRepository,
         IRepaymentRepository repaymentRepository,
         INotificationRepository notificationRepository,
+        IEmailService emailService,
         IMapper mapper)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _repaymentRepository = repaymentRepository;
         _notificationRepository = notificationRepository;
+        _emailService = emailService;
         _mapper = mapper;
     }
 
@@ -191,6 +194,31 @@ public class RepaymentService : IRepaymentService
         });
 
         await _repaymentRepository.SaveChangesAsync();
+
+        var customerEmail = string.IsNullOrWhiteSpace(application.Customer.RegisteredEmail)
+            ? application.Customer.User?.Email
+            : application.Customer.RegisteredEmail;
+
+        var isClosed = newOutstanding == 0m;
+        await _emailService.SendNotificationEmailAsync(
+            customerEmail,
+            application.Customer.FullName,
+            isClosed
+                ? $"LoanVerse — Congratulations! Your {application.LoanProduct.ProductName} Is Closed"
+                : $"LoanVerse — Repayment Received ({application.LoanProduct.ProductName})",
+            isClosed ? "Loan Closed Successfully!" : "Payment Received",
+            isClosed
+                ? $"We have received your final repayment for your {application.LoanProduct.ProductName}. Your loan is now fully repaid and closed."
+                : $"Thank you! Your repayment for your {application.LoanProduct.ProductName} has been recorded.",
+            isClosed ? "Closed" : "Paid",
+            new[]
+            {
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Amount Paid", $"₹{request.RepaymentAmount:N2}"),
+                ("Payment Date", $"{paymentDate:dd MMM yyyy}"),
+                ("Remaining Balance", $"₹{newOutstanding:N2}"),
+                ("Next EMI Date", application.NextEmiDate.HasValue ? $"{application.NextEmiDate.Value:dd MMM yyyy}" : "—")
+            });
 
         return new RepaymentResponseDto
         {

@@ -9,21 +9,24 @@ namespace LoanVerse.Services;
 
 public class AuthService : IAuthService
 {
-    private const int OtpExpiryMinutes = 10;
+    private const int OtpExpiryMinutes = 5;
     private const int MaxOtpFailedAttempts = 5;
     private const int LockoutMinutes = 15;
 
     private readonly IAuthRepository _authRepository;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly IEmailService _emailService;
     private readonly RefreshTokenStore _refreshTokenStore;
 
     public AuthService(
         IAuthRepository authRepository,
         IJwtTokenService jwtTokenService,
+        IEmailService emailService,
         RefreshTokenStore refreshTokenStore)
     {
         _authRepository = authRepository;
         _jwtTokenService = jwtTokenService;
+        _emailService = emailService;
         _refreshTokenStore = refreshTokenStore;
     }
 
@@ -121,6 +124,12 @@ public class AuthService : IAuthService
 
         await _authRepository.AddOtpAsync(otp);
         await _authRepository.SaveChangesAsync();
+
+        await _emailService.SendOtpEmailAsync(
+            user.Email,
+            user.Customer?.FullName ?? user.FullName,
+            otpCode,
+            OtpExpiryMinutes);
 
         return otpCode;
     }

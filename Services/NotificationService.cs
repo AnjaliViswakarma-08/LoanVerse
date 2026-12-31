@@ -11,17 +11,20 @@ public class NotificationService : INotificationService
     private readonly INotificationRepository _notificationRepository;
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly ICustomerRepository _customerRepository;
+    private readonly IEmailService _emailService;
     private readonly IMapper _mapper;
 
     public NotificationService(
         INotificationRepository notificationRepository,
         ILoanApplicationRepository loanApplicationRepository,
         ICustomerRepository customerRepository,
+        IEmailService emailService,
         IMapper mapper)
     {
         _notificationRepository = notificationRepository;
         _loanApplicationRepository = loanApplicationRepository;
         _customerRepository = customerRepository;
+        _emailService = emailService;
         _mapper = mapper;
     }
 
@@ -47,6 +50,19 @@ public class NotificationService : INotificationService
 
         await _notificationRepository.AddAsync(notification);
         await _notificationRepository.SaveChangesAsync();
+
+        var recipientEmail = string.IsNullOrWhiteSpace(application.Customer.RegisteredEmail)
+            ? application.Customer.User?.Email
+            : application.Customer.RegisteredEmail;
+
+        await _emailService.SendNotificationEmailAsync(
+            recipientEmail,
+            application.Customer.FullName,
+            $"LoanVerse — Update on Your {application.LoanProduct.ProductName}",
+            $"Message Regarding Your {application.LoanProduct.ProductName}",
+            notification.NotificationMessage,
+            "Notification",
+            new[] { ("Loan Product", application.LoanProduct.ProductName) });
 
         var saved = await _notificationRepository.GetByIdAsync(notification.NotificationId);
         return _mapper.Map<NotificationResponseDto>(saved!);

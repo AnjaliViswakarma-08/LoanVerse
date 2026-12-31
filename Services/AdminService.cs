@@ -14,6 +14,7 @@ public class AdminService : IAdminService
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly ILoanOfficerRepository _loanOfficerRepository;
     private readonly INotificationRepository _notificationRepository;
+    private readonly IEmailService _emailService;
     private readonly IMapper _mapper;
 
     public AdminService(
@@ -21,12 +22,14 @@ public class AdminService : IAdminService
         ILoanApplicationRepository loanApplicationRepository,
         ILoanOfficerRepository loanOfficerRepository,
         INotificationRepository notificationRepository,
+        IEmailService emailService,
         IMapper mapper)
     {
         _adminRepository = adminRepository;
         _loanApplicationRepository = loanApplicationRepository;
         _loanOfficerRepository = loanOfficerRepository;
         _notificationRepository = notificationRepository;
+        _emailService = emailService;
         _mapper = mapper;
     }
 
@@ -209,6 +212,38 @@ public class AdminService : IAdminService
         });
 
         await _loanApplicationRepository.SaveChangesAsync();
+
+        var customerEmail = string.IsNullOrWhiteSpace(application.Customer.RegisteredEmail)
+            ? application.Customer.User?.Email
+            : application.Customer.RegisteredEmail;
+
+        await _emailService.SendNotificationEmailAsync(
+            customerEmail,
+            application.Customer.FullName,
+            $"LoanVerse — Officer Assigned to Your {application.LoanProduct.ProductName}",
+            "Loan Officer Assigned",
+            $"Loan officer {officer.FullName} has been assigned to review your {application.LoanProduct.ProductName} application.",
+            "Assigned",
+            new[]
+            {
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Assigned Officer", officer.FullName)
+            });
+
+        await _emailService.SendNotificationEmailAsync(
+            officer.Email,
+            officer.FullName,
+            $"LoanVerse — New {application.LoanProduct.ProductName} Assigned",
+            "New Application Assigned to You",
+            $"A {application.LoanProduct.ProductName} application from {application.Customer.FullName} has been assigned to you for review.",
+            "Review Required",
+            new[]
+            {
+                ("Customer", application.Customer.FullName),
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Requested Amount", $"₹{application.RequestedAmount:N2}")
+            },
+            "Sign in to the Loan Officer Workspace to verify KYC, run CIBIL, and submit your recommendation.");
 
         var updated = await _loanApplicationRepository.GetByIdAsync(applicationId);
         return _mapper.Map<OfficerApplicationDetailDto>(updated!);

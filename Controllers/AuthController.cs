@@ -15,7 +15,6 @@ public class AuthController : ControllerBase
     private readonly IAuthService _authService;
     private readonly ICustomerService _customerService;
     private readonly IJwtTokenService _jwtTokenService;
-    private readonly IWebHostEnvironment _environment;
     private readonly IValidator<CustomerRegistrationDto> _registerValidator;
     private readonly IValidator<LoginRequestDto> _loginValidator;
     private readonly IValidator<RefreshTokenRequestDto> _refreshValidator;
@@ -27,7 +26,6 @@ public class AuthController : ControllerBase
         IAuthService authService,
         ICustomerService customerService,
         IJwtTokenService jwtTokenService,
-        IWebHostEnvironment environment,
         IValidator<CustomerRegistrationDto> registerValidator,
         IValidator<LoginRequestDto> loginValidator,
         IValidator<RefreshTokenRequestDto> refreshValidator,
@@ -38,7 +36,6 @@ public class AuthController : ControllerBase
         _authService = authService;
         _customerService = customerService;
         _jwtTokenService = jwtTokenService;
-        _environment = environment;
         _registerValidator = registerValidator;
         _loginValidator = loginValidator;
         _refreshValidator = refreshValidator;
@@ -189,20 +186,11 @@ public class AuthController : ControllerBase
             return ValidationErrorResponse(validationResult);
         }
 
-        var otp = await _authService.ForgotPasswordAsync(request);
-
-        if (_environment.IsDevelopment() && otp is not null)
-        {
-            return Ok(new
-            {
-                message = "If the email is registered, an OTP has been generated.",
-                devOtp = otp
-            });
-        }
+        await _authService.ForgotPasswordAsync(request);
 
         return Ok(new
         {
-            message = "If the email is registered, an OTP has been generated."
+            message = "If the email is registered, a 6-digit OTP has been sent to your email address (valid for 5 minutes)."
         });
     }
 

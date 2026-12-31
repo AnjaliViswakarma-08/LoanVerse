@@ -85,6 +85,9 @@ builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddSingleton<RefreshTokenStore>();
+builder.Services.Configure<SmtpSettings>(
+    builder.Configuration.GetSection(SmtpSettings.SectionName));
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 
 //JWT Authentication & Authorization (RBAC)
 builder.Services.Configure<JwtSettings>(

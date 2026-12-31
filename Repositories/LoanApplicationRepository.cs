@@ -31,6 +31,7 @@ public class LoanApplicationRepository : ILoanApplicationRepository
     {
         return await _context.LoanApplications
             .Include(a => a.Customer)
+                .ThenInclude(c => c.User)
             .Include(a => a.LoanProduct)
             .Include(a => a.AssignedOfficer)
             .Include(a => a.CibilDetails)
@@ -42,6 +43,7 @@ public class LoanApplicationRepository : ILoanApplicationRepository
     {
         return await _context.LoanApplications
             .Include(a => a.Customer)
+                .ThenInclude(c => c.User)
             .Include(a => a.LoanProduct)
             .Include(a => a.AssignedOfficer)
             .Include(a => a.CibilDetails)

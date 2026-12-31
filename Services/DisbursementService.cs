@@ -14,6 +14,7 @@ public class DisbursementService : IDisbursementService
     private readonly IDisbursementRepository _disbursementRepository;
     private readonly IRepaymentRepository _repaymentRepository;
     private readonly INotificationRepository _notificationRepository;
+    private readonly IEmailService _emailService;
     private readonly IMapper _mapper;
 
     public DisbursementService(
@@ -21,12 +22,14 @@ public class DisbursementService : IDisbursementService
         IDisbursementRepository disbursementRepository,
         IRepaymentRepository repaymentRepository,
         INotificationRepository notificationRepository,
+        IEmailService emailService,
         IMapper mapper)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _disbursementRepository = disbursementRepository;
         _repaymentRepository = repaymentRepository;
         _notificationRepository = notificationRepository;
+        _emailService = emailService;
         _mapper = mapper;
     }
 
@@ -101,6 +104,26 @@ public class DisbursementService : IDisbursementService
             CreatedAt = DateTime.UtcNow
         });
         await _disbursementRepository.SaveChangesAsync();
+
+        var customerEmail = string.IsNullOrWhiteSpace(application.Customer.RegisteredEmail)
+            ? application.Customer.User?.Email
+            : application.Customer.RegisteredEmail;
+
+        await _emailService.SendNotificationEmailAsync(
+            customerEmail,
+            application.Customer.FullName,
+            $"LoanVerse — Funds Disbursed for Your {application.LoanProduct.ProductName}",
+            "Loan Funds Disbursed!",
+            $"Your {application.LoanProduct.ProductName} funds have been disbursed and your EMI schedule is now active in your dashboard.",
+            "Disbursed",
+            new[]
+            {
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Disbursed Amount", $"₹{disbursedAmount:N2}"),
+                ("Payment Mode", disbursement.PaymentMode),
+                ("Transaction Reference", disbursement.TransactionReference),
+                ("First EMI Due Date", $"{firstDueDate:dd MMM yyyy}")
+            });
 
         var saved = await _disbursementRepository.GetByApplicationIdAsync(applicationId);
         return _mapper.Map<DisbursementResponseDto>(saved!);

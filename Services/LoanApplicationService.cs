@@ -13,6 +13,7 @@ public class LoanApplicationService : ILoanApplicationService
     private readonly ICustomerRepository _customerRepository;
     private readonly ILoanProductRepository _loanProductRepository;
     private readonly INotificationRepository _notificationRepository;
+    private readonly IEmailService _emailService;
     private readonly IMapper _mapper;
 
     public LoanApplicationService(
@@ -20,12 +21,14 @@ public class LoanApplicationService : ILoanApplicationService
         ICustomerRepository customerRepository,
         ILoanProductRepository loanProductRepository,
         INotificationRepository notificationRepository,
+        IEmailService emailService,
         IMapper mapper)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _customerRepository = customerRepository;
         _loanProductRepository = loanProductRepository;
         _notificationRepository = notificationRepository;
+        _emailService = emailService;
         _mapper = mapper;
     }
 
@@ -83,7 +86,42 @@ public class LoanApplicationService : ILoanApplicationService
         await _notificationRepository.SaveChangesAsync();
 
         var created = await _loanApplicationRepository.GetByIdAsync(application.ApplicationId);
-        return _mapper.Map<LoanApplicationResponseDto>(created!);
+
+        var customerEmail = string.IsNullOrWhiteSpace(created!.Customer.RegisteredEmail)
+            ? created.Customer.User?.Email
+            : created.Customer.RegisteredEmail;
+
+        var details = new[]
+        {
+            ("Loan Product", product.ProductName),
+            ("Requested Amount", $"₹{created.RequestedAmount:N2}"),
+            ("Tenure", $"{created.TenureMonths} months"),
+            ("Estimated EMI", created.EmiAmount.HasValue ? $"₹{created.EmiAmount.Value:N2}" : "—")
+        };
+
+        await _emailService.SendNotificationEmailAsync(
+            customerEmail,
+            created.Customer.FullName,
+            $"LoanVerse — {product.ProductName} Application Submitted",
+            "Application Received",
+            $"Your {product.ProductName} application has been submitted successfully and is awaiting officer assignment.",
+            "Submitted",
+            details);
+
+        await _emailService.NotifyAdminsAsync(
+            $"LoanVerse — New {product.ProductName} Application",
+            "New Loan Application Submitted",
+            $"{created.Customer.FullName} submitted a new {product.ProductName} application.",
+            "Action Needed",
+            new[]
+            {
+                ("Customer", created.Customer.FullName),
+                ("Loan Product", product.ProductName),
+                ("Requested Amount", $"₹{created.RequestedAmount:N2}"),
+                ("Monthly Income", $"₹{created.MonthlyIncome:N2}")
+            });
+
+        return _mapper.Map<LoanApplicationResponseDto>(created);
     }
 
     public async Task<List<LoanApplicationResponseDto>> GetAllApplicationsAsync()

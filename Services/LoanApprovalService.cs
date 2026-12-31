@@ -12,6 +12,7 @@ public class LoanApprovalService : ILoanApprovalService
 {
     private readonly ILoanApplicationRepository _loanApplicationRepository;
     private readonly INotificationRepository _notificationRepository;
+    private readonly IEmailService _emailService;
     private readonly IMapper _mapper;
 
     private static readonly string[] DecisionReadyStatuses =
@@ -23,10 +24,12 @@ public class LoanApprovalService : ILoanApprovalService
     public LoanApprovalService(
         ILoanApplicationRepository loanApplicationRepository,
         INotificationRepository notificationRepository,
+        IEmailService emailService,
         IMapper mapper)
     {
         _loanApplicationRepository = loanApplicationRepository;
         _notificationRepository = notificationRepository;
+        _emailService = emailService;
         _mapper = mapper;
     }
 
@@ -80,6 +83,22 @@ public class LoanApprovalService : ILoanApprovalService
 
         await _loanApplicationRepository.SaveChangesAsync();
 
+        await _emailService.SendNotificationEmailAsync(
+            GetCustomerEmail(application.Customer),
+            application.Customer.FullName,
+            $"LoanVerse — Congratulations! Your {product.ProductName} Is Approved",
+            "Your Loan Offer Is Ready",
+            $"Great news! Your {product.ProductName} application has been approved. Please sign in to accept or reject the sanctioned offer.",
+            "Approved",
+            new[]
+            {
+                ("Loan Product", product.ProductName),
+                ("Sanctioned Amount", $"₹{request.SanctionedLoanAmount:N2}"),
+                ("Interest Rate", $"{product.InterestRate:N2}% p.a."),
+                ("Tenure", $"{application.TenureMonths} months"),
+                ("Monthly EMI", $"₹{application.EmiAmount:N2}")
+            });
+
         var response = _mapper.Map<LoanApprovalResponseDto>(application);
         response.Remarks = request.Remarks?.Trim();
         return response;
@@ -116,6 +135,19 @@ public class LoanApprovalService : ILoanApprovalService
         });
 
         await _loanApplicationRepository.SaveChangesAsync();
+
+        await _emailService.SendNotificationEmailAsync(
+            GetCustomerEmail(application.Customer),
+            application.Customer.FullName,
+            $"LoanVerse — Update on Your {application.LoanProduct.ProductName} Application",
+            "Application Decision Update",
+            $"Thank you for applying with LoanVerse. After careful review, we are unable to approve your {application.LoanProduct.ProductName} application at this time.",
+            "Not Approved",
+            new[]
+            {
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Remarks", request.Remarks?.Trim() ?? "—")
+            });
 
         var response = _mapper.Map<LoanApprovalResponseDto>(application);
         response.Remarks = request.Remarks?.Trim();
@@ -177,8 +209,44 @@ public class LoanApprovalService : ILoanApprovalService
 
         await _loanApplicationRepository.SaveChangesAsync();
 
+        var decisionText = accepted ? "Accepted" : "Rejected";
+
+        await _emailService.SendNotificationEmailAsync(
+            GetCustomerEmail(application.Customer),
+            application.Customer.FullName,
+            $"LoanVerse — Offer {decisionText} ({application.LoanProduct.ProductName})",
+            $"Loan Offer {decisionText}",
+            accepted
+                ? $"Thank you for accepting your {application.LoanProduct.ProductName} offer! Our team will initiate disbursement shortly."
+                : $"Your decision to decline the {application.LoanProduct.ProductName} offer has been recorded.",
+            decisionText,
+            new[]
+            {
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Sanctioned Amount", application.SanctionedLoanAmount.HasValue ? $"₹{application.SanctionedLoanAmount.Value:N2}" : "—")
+            });
+
+        await _emailService.NotifyAdminsAsync(
+            $"LoanVerse — Customer {decisionText} {application.LoanProduct.ProductName} Offer",
+            $"Customer {decisionText} Loan Offer",
+            $"{application.Customer.FullName} has {decisionText.ToLowerInvariant()} the sanctioned {application.LoanProduct.ProductName} offer.",
+            accepted ? "Ready for Disbursement" : "Offer Declined",
+            new[]
+            {
+                ("Customer", application.Customer.FullName),
+                ("Loan Product", application.LoanProduct.ProductName),
+                ("Sanctioned Amount", application.SanctionedLoanAmount.HasValue ? $"₹{application.SanctionedLoanAmount.Value:N2}" : "—")
+            });
+
         var response = _mapper.Map<LoanApprovalResponseDto>(application);
         response.Remarks = request.Remarks?.Trim();
         return response;
+    }
+
+    private static string? GetCustomerEmail(LoanVerse.Models.Customer customer)
+    {
+        return string.IsNullOrWhiteSpace(customer.RegisteredEmail)
+            ? customer.User?.Email
+            : customer.RegisteredEmail;
     }
 }
