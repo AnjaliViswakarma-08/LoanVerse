@@ -1,0 +1,23 @@
+using LoanVerse.Models;
+
+namespace LoanVerse.Repositories.Interfaces;
+
+public interface ILoanApplicationRepository
+{
+    Task<List<LoanApplication>> GetAllAsync();
+
+    Task<LoanApplication?> GetByIdAsync(int applicationId);
+
+    Task<LoanApplication?> GetByIdForUpdateAsync(int applicationId);
+
+    Task<List<LoanApplication>> GetByCustomerIdAsync(int customerId);
+
+    Task<bool> HasActiveApplicationForProductAsync(
+        int customerId,
+        int productId,
+        int? excludeApplicationId = null);
+
+    Task AddAsync(LoanApplication application);
+
+    Task SaveChangesAsync();
+}
