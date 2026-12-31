@@ -16,6 +16,8 @@ public interface ILoanApplicationRepository
 
     Task<List<LoanApplication>> GetPendingAsync();
 
+    Task<List<LoanApplication>> GetByStatusesAsync(string[] statuses);
+
     Task<bool> HasActiveApplicationForProductAsync(
         int customerId,
         int productId,

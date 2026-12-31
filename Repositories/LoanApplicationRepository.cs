@@ -21,6 +21,7 @@ public class LoanApplicationRepository : ILoanApplicationRepository
             .Include(a => a.Customer)
             .Include(a => a.LoanProduct)
             .Include(a => a.AssignedOfficer)
+            .Include(a => a.CibilDetails)
             .AsNoTracking()
             .OrderByDescending(a => a.ApplicationId)
             .ToListAsync();
@@ -89,6 +90,23 @@ public class LoanApplicationRepository : ILoanApplicationRepository
             .Include(a => a.CibilDetails)
             .AsNoTracking()
             .Where(a => pendingStatuses.Contains(a.Status))
+            .OrderByDescending(a => a.ApplicationId)
+            .ToListAsync();
+    }
+
+    public async Task<List<LoanApplication>> GetByStatusesAsync(string[] statuses)
+    {
+        var normalizedStatuses = statuses
+            .Select(s => s.ToLower())
+            .ToArray();
+
+        return await _context.LoanApplications
+            .Include(a => a.Customer)
+            .Include(a => a.LoanProduct)
+            .Include(a => a.AssignedOfficer)
+            .Include(a => a.CibilDetails)
+            .AsNoTracking()
+            .Where(a => normalizedStatuses.Contains(a.Status.ToLower()))
             .OrderByDescending(a => a.ApplicationId)
             .ToListAsync();
     }
