@@ -39,6 +39,11 @@ public class LoanProductConfig
             .HasPrecision(18, 2)
             .IsRequired();
 
+        builder.Property(p => p.IsActive)
+            .HasColumnName("is_active")
+            .HasDefaultValue(true)
+            .IsRequired();
+
         builder.ToTable(t =>
         {
             t.HasCheckConstraint(
@@ -59,7 +64,8 @@ public class LoanProductConfig
                 ProductName = "Personal Loan",
                 InterestRate = 12.5m,
                 MinimumAmount = 50000m,
-                MaximumAmount = 1000000m
+                MaximumAmount = 1000000m,
+                IsActive = true
             },
             new LoanProduct
             {
@@ -67,7 +73,8 @@ public class LoanProductConfig
                 ProductName = "Home Loan",
                 InterestRate = 8.5m,
                 MinimumAmount = 500000m,
-                MaximumAmount = 50000000m
+                MaximumAmount = 50000000m,
+                IsActive = true
             },
             new LoanProduct
             {
@@ -75,7 +82,8 @@ public class LoanProductConfig
                 ProductName = "Education Loan",
                 InterestRate = 9.0m,
                 MinimumAmount = 50000m,
-                MaximumAmount = 20000000m
+                MaximumAmount = 20000000m,
+                IsActive = true
             },
             new LoanProduct
             {
@@ -83,7 +91,8 @@ public class LoanProductConfig
                 ProductName = "Vehicle Loan",
                 InterestRate = 10.0m,
                 MinimumAmount = 100000m,
-                MaximumAmount = 25000000m
+                MaximumAmount = 25000000m,
+                IsActive = true
             }
         );
     }

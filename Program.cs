@@ -24,6 +24,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<ILoanProductRepository, LoanProductRepository>();
+builder.Services.AddScoped<ILoanProductService, LoanProductService>();
 
 //Automapper
 builder.Services.AddAutoMapper(

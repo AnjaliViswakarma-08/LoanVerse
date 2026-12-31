@@ -381,6 +381,12 @@ namespace LoanVerse.Migrations
                         .HasColumnType("numeric(5,2)")
                         .HasColumnName("interest_rate");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
                     b.Property<decimal>("MaximumAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -414,6 +420,7 @@ namespace LoanVerse.Migrations
                         {
                             ProductId = 1,
                             InterestRate = 12.5m,
+                            IsActive = true,
                             MaximumAmount = 1000000m,
                             MinimumAmount = 50000m,
                             ProductName = "Personal Loan"
@@ -422,6 +429,7 @@ namespace LoanVerse.Migrations
                         {
                             ProductId = 2,
                             InterestRate = 8.5m,
+                            IsActive = true,
                             MaximumAmount = 50000000m,
                             MinimumAmount = 500000m,
                             ProductName = "Home Loan"
@@ -430,6 +438,7 @@ namespace LoanVerse.Migrations
                         {
                             ProductId = 3,
                             InterestRate = 9.0m,
+                            IsActive = true,
                             MaximumAmount = 20000000m,
                             MinimumAmount = 50000m,
                             ProductName = "Education Loan"
@@ -438,6 +447,7 @@ namespace LoanVerse.Migrations
                         {
                             ProductId = 4,
                             InterestRate = 10.0m,
+                            IsActive = true,
                             MaximumAmount = 25000000m,
                             MinimumAmount = 100000m,
                             ProductName = "Vehicle Loan"
