@@ -28,6 +28,8 @@ builder.Services.AddScoped<ILoanProductRepository, LoanProductRepository>();
 builder.Services.AddScoped<ILoanProductService, LoanProductService>();
 builder.Services.AddScoped<ILoanApplicationRepository, LoanApplicationRepository>();
 builder.Services.AddScoped<ILoanApplicationService, LoanApplicationService>();
+builder.Services.AddScoped<ILoanOfficerRepository, LoanOfficerRepository>();
+builder.Services.AddScoped<ILoanOfficerService, LoanOfficerService>();
 
 //Automapper
 builder.Services.AddAutoMapper(

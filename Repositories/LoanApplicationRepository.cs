@@ -32,6 +32,7 @@ public class LoanApplicationRepository : ILoanApplicationRepository
             .Include(a => a.Customer)
             .Include(a => a.LoanProduct)
             .Include(a => a.AssignedOfficer)
+            .Include(a => a.CibilDetails)
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.ApplicationId == applicationId);
     }
@@ -42,6 +43,7 @@ public class LoanApplicationRepository : ILoanApplicationRepository
             .Include(a => a.Customer)
             .Include(a => a.LoanProduct)
             .Include(a => a.AssignedOfficer)
+            .Include(a => a.CibilDetails)
             .FirstOrDefaultAsync(a => a.ApplicationId == applicationId);
     }
 
@@ -53,6 +55,40 @@ public class LoanApplicationRepository : ILoanApplicationRepository
             .Include(a => a.AssignedOfficer)
             .AsNoTracking()
             .Where(a => a.CustomerId == customerId)
+            .OrderByDescending(a => a.ApplicationId)
+            .ToListAsync();
+    }
+
+    public async Task<List<LoanApplication>> GetByAssignedOfficerIdAsync(int officerId)
+    {
+        return await _context.LoanApplications
+            .Include(a => a.Customer)
+            .Include(a => a.LoanProduct)
+            .Include(a => a.AssignedOfficer)
+            .Include(a => a.CibilDetails)
+            .AsNoTracking()
+            .Where(a => a.AssignedOfficerId == officerId)
+            .OrderByDescending(a => a.ApplicationId)
+            .ToListAsync();
+    }
+
+    public async Task<List<LoanApplication>> GetPendingAsync()
+    {
+        var pendingStatuses = new[]
+        {
+            LoanApplicationStatuses.Submitted,
+            LoanApplicationStatuses.Assigned,
+            LoanApplicationStatuses.UnderReview,
+            LoanApplicationStatuses.KycVerified
+        };
+
+        return await _context.LoanApplications
+            .Include(a => a.Customer)
+            .Include(a => a.LoanProduct)
+            .Include(a => a.AssignedOfficer)
+            .Include(a => a.CibilDetails)
+            .AsNoTracking()
+            .Where(a => pendingStatuses.Contains(a.Status))
             .OrderByDescending(a => a.ApplicationId)
             .ToListAsync();
     }
