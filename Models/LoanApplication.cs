@@ -41,6 +41,8 @@ public class LoanApplication
 
     public CibilDetails? CibilDetails { get; set; }
 
+    public Disbursement? Disbursement { get; set; }
+
     public ICollection<Repayment> Repayments { get; set; }
         = new List<Repayment>();
 

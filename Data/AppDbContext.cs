@@ -15,6 +15,7 @@ namespace LoanVerse.Data
         public DbSet<LoanProduct> LoanProducts { get; set; }
         public DbSet<LoanApplication> LoanApplications { get; set; }
         public DbSet<CibilDetails> CibilDetails { get; set; }
+        public DbSet<Disbursement> Disbursements { get; set; }
         public DbSet<Feedback> Feedbacks { get; set; }
         public DbSet<Repayment> Repayments { get; set; }
         public DbSet<Notification> Notifications { get; set; }

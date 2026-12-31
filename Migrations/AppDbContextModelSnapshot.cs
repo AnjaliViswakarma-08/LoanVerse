@@ -203,6 +203,60 @@ namespace LoanVerse.Migrations
                     b.ToTable("customer", (string)null);
                 });
 
+            modelBuilder.Entity("LoanVerse.Models.Disbursement", b =>
+                {
+                    b.Property<int>("DisbursementId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("disbursement_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("DisbursementId"));
+
+                    b.Property<int>("ApplicationId")
+                        .HasColumnType("integer")
+                        .HasColumnName("application_id");
+
+                    b.Property<decimal>("DisbursedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("disbursed_amount");
+
+                    b.Property<DateTime>("DisbursedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("disbursed_at");
+
+                    b.Property<string>("PaymentMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("payment_mode");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TransactionReference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("transaction_reference");
+
+                    b.HasKey("DisbursementId");
+
+                    b.HasIndex("ApplicationId")
+                        .IsUnique();
+
+                    b.HasIndex("TransactionReference")
+                        .IsUnique();
+
+                    b.ToTable("disbursement", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_disbursement_amount", "disbursed_amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("LoanVerse.Models.EmployeeDetails", b =>
                 {
                     b.Property<int>("EmployeeId")
@@ -627,6 +681,17 @@ namespace LoanVerse.Migrations
                     b.Navigation("LoanApplication");
                 });
 
+            modelBuilder.Entity("LoanVerse.Models.Disbursement", b =>
+                {
+                    b.HasOne("LoanVerse.Models.LoanApplication", "LoanApplication")
+                        .WithOne("Disbursement")
+                        .HasForeignKey("LoanVerse.Models.Disbursement", "ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LoanApplication");
+                });
+
             modelBuilder.Entity("LoanVerse.Models.Feedback", b =>
                 {
                     b.HasOne("LoanVerse.Models.Customer", "Customer")
@@ -729,6 +794,8 @@ namespace LoanVerse.Migrations
                     b.Navigation("CibilDetails");
 
                     b.Navigation("ContactRequests");
+
+                    b.Navigation("Disbursement");
 
                     b.Navigation("Notifications");
 
