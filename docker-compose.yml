@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    volumes:
+      # Official PostgreSQL 18+ image stores data under /var/lib/postgresql/18/docker
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    image: loanverse-backend:latest
+    build:
+      context: ./LoanVerse
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Bind to loopback only (safe for local testing and host-based Nginx reverse proxy)
+      - "127.0.0.1:5218:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_HTTP_PORTS: "8080"
+      AllowedHosts: ${AllowedHosts:-localhost;127.0.0.1}
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?ConnectionStrings__DefaultConnection must be set in .env}
+      Database__AutoMigrate: ${Database__AutoMigrate:-true}
+      HttpsRedirection__Enabled: ${HttpsRedirection__Enabled:-false}
+      Cors__AllowedOrigins: ${Cors__AllowedOrigins:-http://localhost:5500,http://127.0.0.1:5500}
+      ForwardedHeaders__KnownProxies: ${ForwardedHeaders__KnownProxies:-}
+      ForwardedHeaders__KnownNetworks: ${ForwardedHeaders__KnownNetworks:-}
+      Jwt__Key: ${Jwt__Key:?Jwt__Key must be set in .env}
+      Jwt__Issuer: ${Jwt__Issuer:-LoanVerse}
+      Jwt__Audience: ${Jwt__Audience:-LoanVerseClients}
+      Jwt__AccessTokenExpiryMinutes: ${Jwt__AccessTokenExpiryMinutes:-60}
+      Jwt__RefreshTokenExpiryDays: ${Jwt__RefreshTokenExpiryDays:-7}
+      InitialAdmin__Email: ${InitialAdmin__Email:-}
+      InitialAdmin__Password: ${InitialAdmin__Password:-}
+      InitialLoanOfficer__Email: ${InitialLoanOfficer__Email:-}
+      InitialLoanOfficer__Password: ${InitialLoanOfficer__Password:-}
+      Smtp__Host: ${Smtp__Host:-smtp.gmail.com}
+      Smtp__Port: ${Smtp__Port:-587}
+      Smtp__EnableSsl: ${Smtp__EnableSsl:-true}
+      Smtp__FromName: ${Smtp__FromName:-LoanVerse}
+      Smtp__FromEmail: ${Smtp__FromEmail:-}
+      Smtp__Username: ${Smtp__Username:-}
+      Smtp__Password: ${Smtp__Password:-}
+
+volumes:
+  postgres_data:
