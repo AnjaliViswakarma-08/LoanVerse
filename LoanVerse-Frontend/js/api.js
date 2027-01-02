@@ -22,6 +22,7 @@ const API = (() => {
     }
 
     async function tryRefreshToken() {
+        if (!APP_CONFIG.API_BASE_URL) return false;
         const session = getSessionRaw();
         if (!session || !session.refreshToken) return false;
 
@@ -81,6 +82,13 @@ const API = (() => {
             if (session && session.accessToken) {
                 finalHeaders['Authorization'] = `Bearer ${session.accessToken}`;
             }
+        }
+
+        if (!APP_CONFIG.API_BASE_URL) {
+            throw new ApiError(
+                'Backend API URL is not configured for this environment.',
+                0
+            );
         }
 
         let res;

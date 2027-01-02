@@ -6,6 +6,16 @@ namespace LoanVerse.Data;
 
 public static class DbInitializer
 {
+    public static async Task ApplyMigrationsAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Console.WriteLine("Applying pending EF Core database migrations...");
+        await context.Database.MigrateAsync();
+        Console.WriteLine("Database migrations applied successfully.");
+    }
+
     public static async Task SeedInitialAdminAsync(
         IServiceProvider services,
         IConfiguration configuration)
@@ -15,8 +25,21 @@ public static class DbInitializer
         var context = scope.ServiceProvider
             .GetRequiredService<AppDbContext>();
 
-        var email = configuration["InitialAdmin:Email"];
+        var email = configuration["InitialAdmin:Email"]?.Trim();
         var password = configuration["InitialAdmin:Password"];
+        var normalizedEmail = email?.ToLowerInvariant();
+
+        // Avoid creating duplicate Admin accounts and allow restarts without seed env vars
+        // once an Admin account already exists in the database.
+        bool adminExists = !string.IsNullOrWhiteSpace(normalizedEmail)
+            ? await context.EmployeeDetails.AnyAsync(e => e.Role == "Admin" || e.Email.ToLower() == normalizedEmail)
+            : await context.EmployeeDetails.AnyAsync(e => e.Role == "Admin");
+
+        if (adminExists)
+        {
+            Console.WriteLine("Initial Admin account already exists.");
+            return;
+        }
 
         if (string.IsNullOrWhiteSpace(email) ||
             string.IsNullOrWhiteSpace(password))
@@ -24,16 +47,6 @@ public static class DbInitializer
             throw new InvalidOperationException(
                 "Initial Admin credentials are not configured."
             );
-        }
-
-        // Avoid creating duplicate Admin accounts.
-        bool adminExists = await context.EmployeeDetails
-            .AnyAsync(e => e.Email == email);
-
-        if (adminExists)
-        {
-            Console.WriteLine("Initial Admin account already exists.");
-            return;
         }
 
         var admin = new EmployeeDetails
@@ -53,50 +66,52 @@ public static class DbInitializer
     }
 
     public static async Task SeedInitialLoanOfficerAsync(
-    IServiceProvider services,
-    IConfiguration configuration)
-{
-    using var scope = services.CreateScope();
-
-    var context = scope.ServiceProvider
-        .GetRequiredService<AppDbContext>();
-
-    var email = configuration["InitialLoanOfficer:Email"];
-    var password = configuration["InitialLoanOfficer:Password"];
-
-    if (string.IsNullOrWhiteSpace(email) ||
-        string.IsNullOrWhiteSpace(password))
+        IServiceProvider services,
+        IConfiguration configuration)
     {
-        throw new InvalidOperationException(
-            "Initial Loan Officer credentials are not configured.");
-    }
+        using var scope = services.CreateScope();
 
-    Console.WriteLine("Checking initial Loan Officer account...");
+        var context = scope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
 
-    bool officerExists = await context.EmployeeDetails
-        .AnyAsync(e => e.Email == email);
+        var email = configuration["InitialLoanOfficer:Email"]?.Trim();
+        var password = configuration["InitialLoanOfficer:Password"];
+        var normalizedEmail = email?.ToLowerInvariant();
 
-    if (officerExists)
-    {
+        Console.WriteLine("Checking initial Loan Officer account...");
+
+        bool officerExists = !string.IsNullOrWhiteSpace(normalizedEmail)
+            ? await context.EmployeeDetails.AnyAsync(e => e.Role == "LoanOfficer" || e.Email.ToLower() == normalizedEmail)
+            : await context.EmployeeDetails.AnyAsync(e => e.Role == "LoanOfficer");
+
+        if (officerExists)
+        {
+            Console.WriteLine(
+                "Initial Loan Officer account already exists.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException(
+                "Initial Loan Officer credentials are not configured.");
+        }
+
+        var officer = new EmployeeDetails
+        {
+            Role = "LoanOfficer",
+            FullName = "LoanVerse Loan Officer",
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            AccountStatus = "Active"
+        };
+
+        context.EmployeeDetails.Add(officer);
+
+        await context.SaveChangesAsync();
+
         Console.WriteLine(
-            "Initial Loan Officer account already exists.");
-        return;
+            "Initial Loan Officer account created successfully.");
     }
-
-    var officer = new EmployeeDetails
-    {
-        Role = "LoanOfficer",
-        FullName = "LoanVerse Loan Officer",
-        Email = email,
-        PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
-        AccountStatus = "Active"
-    };
-
-    context.EmployeeDetails.Add(officer);
-
-    await context.SaveChangesAsync();
-
-    Console.WriteLine(
-        "Initial Loan Officer account created successfully.");
-}
 }

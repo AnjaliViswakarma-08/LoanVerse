@@ -1,7 +1,9 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -24,18 +26,86 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllers();
 
-// CORS (allows HTML/CSS/JS frontend dev servers to call this API with JWT Bearer headers)
+// Helper: reads a string list from either JSON array (Section:0, Section:1...) or comma-separated env var.
+static string[] ReadStringList(IConfiguration configuration, string key)
+{
+    var fromArray = configuration.GetSection(key).Get<string[]>();
+    if (fromArray is { Length: > 0 })
+    {
+        return fromArray
+            .SelectMany(v => (v ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    var raw = configuration[key];
+    if (string.IsNullOrWhiteSpace(raw))
+    {
+        return [];
+    }
+
+    return raw
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Where(v => !string.IsNullOrWhiteSpace(v))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+}
+
+// CORS (configurable origin allowlist — no AllowAnyOrigin fallback in Production)
+var allowedOrigins = ReadStringList(builder.Configuration, "Cors:AllowedOrigins")
+    .Select(origin => origin.TrimEnd('/'))
+    .Where(origin => origin != "*")
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy
-            .AllowAnyOrigin()
-            .AllowAnyHeader()
-            .AllowAnyMethod();
-        // For production, replace AllowAnyOrigin() with:
-        // .WithOrigins("https://your-frontend-domain.com")
+        if (allowedOrigins.Length > 0)
+        {
+            policy
+                .WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .WithExposedHeaders("Retry-After");
+        }
     });
+});
+
+// Forwarded headers for Nginx HTTPS reverse proxy (trust only explicitly configured proxies/networks)
+var knownProxies = ReadStringList(builder.Configuration, "ForwardedHeaders:KnownProxies");
+var knownNetworks = ReadStringList(builder.Configuration, "ForwardedHeaders:KnownNetworks");
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+
+    foreach (var proxy in knownProxies)
+    {
+        if (IPAddress.TryParse(proxy, out var ip))
+        {
+            options.KnownProxies.Add(ip);
+        }
+        else
+        {
+            throw new InvalidOperationException($"Invalid IP address in ForwardedHeaders:KnownProxies: '{proxy}'.");
+        }
+    }
+
+    foreach (var network in knownNetworks)
+    {
+        if (System.Net.IPNetwork.TryParse(network, out var ipNetwork))
+        {
+            options.KnownIPNetworks.Add(ipNetwork);
+        }
+        else
+        {
+            throw new InvalidOperationException($"Invalid CIDR network in ForwardedHeaders:KnownNetworks: '{network}'.");
+        }
+    }
 });
 
 //Swagger with JWT Bearer Authorize button
@@ -304,11 +374,25 @@ builder.Services.AddValidatorsFromAssemblyContaining<CustomerRegistrationValidat
 
 var app = builder.Build();
 
+if (allowedOrigins.Length == 0 && !app.Environment.IsDevelopment())
+{
+    app.Logger.LogWarning(
+        "Cors:AllowedOrigins is empty. Cross-origin browser requests will be blocked until configured.");
+}
+
+var autoMigrate = app.Configuration.GetValue<bool>("Database:AutoMigrate");
+if (autoMigrate)
+{
+    await DbInitializer.ApplyMigrationsAsync(app.Services);
+}
+
 await DbInitializer.SeedInitialAdminAsync(app.Services, app.Configuration);
 await DbInitializer.SeedInitialLoanOfficerAsync(app.Services, app.Configuration);
 
 // Configure the HTTP request pipeline.
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
@@ -316,7 +400,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+var enableHttpsRedirection = app.Configuration.GetValue("HttpsRedirection:Enabled", true);
+if (enableHttpsRedirection)
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseRouting();
 
@@ -325,6 +413,24 @@ app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
+
+// Built-in lightweight health endpoint for Docker and CI/CD verification (no auth, no rate limiting, no secrets).
+app.MapGet("/health", async (AppDbContext dbContext, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var canConnect = await dbContext.Database.CanConnectAsync(cancellationToken);
+        return canConnect
+            ? Results.Ok(new { status = "healthy" })
+            : Results.Json(new { status = "unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    catch
+    {
+        return Results.Json(new { status = "unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+})
+.AllowAnonymous()
+.DisableRateLimiting();
 
 app.MapControllers();
 
