@@ -1,0 +1,10 @@
+{
+  "name": "loanverse-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LoanVerse static frontend",
+  "scripts": {
+    "dev": "npx --yes serve -l 5500 .",
+    "start": "npx --yes serve -l 5500 ."
+  }
+}
