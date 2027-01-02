@@ -2,6 +2,7 @@ using LoanVerse.Data;
 using LoanVerse.Models;
 using LoanVerse.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace LoanVerse.Repositories;
 
@@ -45,6 +46,18 @@ public class AuthRepository : IAuthRepository
             .Where(o => o.UserId == userId)
             .OrderByDescending(o => o.OtpId)
             .FirstOrDefaultAsync();
+    }
+
+    public async Task<IDbContextTransaction> BeginTransactionAsync()
+    {
+        return await _context.Database.BeginTransactionAsync();
+    }
+
+    public async Task LockUserForOtpAsync(int userId)
+    {
+        await _context.Database
+            .SqlQuery<int>($"SELECT user_id AS \"Value\" FROM users WHERE user_id = {userId} FOR UPDATE")
+            .ToListAsync();
     }
 
     public async Task AddOtpAsync(Otp otp)

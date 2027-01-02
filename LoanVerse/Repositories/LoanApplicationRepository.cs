@@ -126,6 +126,19 @@ public class LoanApplicationRepository : ILoanApplicationRepository
                 (!excludeApplicationId.HasValue || a.ApplicationId != excludeApplicationId.Value));
     }
 
+    public async Task<bool> TryClaimApplicationAsync(int applicationId, int officerId)
+    {
+        var affected = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE loan_application
+            SET assigned_officer_id = {officerId}, status = {LoanApplicationStatuses.Assigned}
+            WHERE application_id = {applicationId}
+              AND status = {LoanApplicationStatuses.Submitted}
+              AND assigned_officer_id IS NULL
+            """);
+
+        return affected == 1;
+    }
+
     public async Task AddAsync(LoanApplication application)
     {
         await _context.LoanApplications.AddAsync(application);

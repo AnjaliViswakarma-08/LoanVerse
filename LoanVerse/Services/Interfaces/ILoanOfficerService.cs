@@ -22,7 +22,8 @@ public interface ILoanOfficerService
 
     Task<OfficerApplicationDetailDto> AssignApplicationAsync(
         int applicationId,
-        AssignOfficerDto request);
+        AssignOfficerDto request,
+        bool allowReassign = true);
 
     Task<ReviewActionResponseDto> SubmitReviewAsync(
         int applicationId,

@@ -116,7 +116,7 @@ async function loadPendingQueue() {
         const rows = pendingCache
             .map((a) => {
                 const isMine = a.assignedOfficerId === currentSession.employeeId;
-                const canClaim = ['Submitted', 'Assigned'].includes(a.status) && !isMine;
+                const canClaim = a.status === 'Submitted' && !a.assignedOfficerId;
                 return `<tr>
                     <td><strong>${UI.escapeHtml(a.customerName)}</strong><div class="text-muted" style="font-size:0.76rem;">PAN: ${UI.escapeHtml(a.customerPanNumber)}</div></td>
                     <td>${UI.escapeHtml(a.productName)}</td>

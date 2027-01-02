@@ -23,6 +23,8 @@ public interface ILoanApplicationRepository
         int productId,
         int? excludeApplicationId = null);
 
+    Task<bool> TryClaimApplicationAsync(int applicationId, int officerId);
+
     Task AddAsync(LoanApplication application);
 
     Task SaveChangesAsync();

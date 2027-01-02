@@ -646,8 +646,8 @@ namespace LoanVerse.Migrations
 
                     b.Property<string>("OtpCode")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
                         .HasColumnName("otp_code");
 
                     b.Property<int>("UserId")

@@ -83,6 +83,20 @@ public class LoanApplicationController : ControllerBase
     public async Task<IActionResult> GetAllApplications()
     {
         var applications = await _loanApplicationService.GetAllApplicationsAsync();
+
+        if (User.IsInRole("LoanOfficer"))
+        {
+            var officerId = User.GetEmployeeId();
+            if (!officerId.HasValue)
+            {
+                return Forbid();
+            }
+
+            applications = applications
+                .Where(a => a.AssignedOfficerId == officerId.Value)
+                .ToList();
+        }
+
         return Ok(applications);
     }
 
@@ -114,6 +128,12 @@ public class LoanApplicationController : ControllerBase
             return Forbid();
         }
 
+        if (User.IsInRole("LoanOfficer") &&
+            (!application.AssignedOfficerId.HasValue || User.IsOfficerMismatch(application.AssignedOfficerId.Value)))
+        {
+            return Forbid();
+        }
+
         return Ok(application);
     }
 
@@ -140,6 +160,24 @@ public class LoanApplicationController : ControllerBase
         {
             var applications = await _loanApplicationService
                 .GetApplicationsByCustomerIdAsync(customerId);
+
+            if (User.IsInRole("LoanOfficer"))
+            {
+                var officerId = User.GetEmployeeId();
+                if (!officerId.HasValue)
+                {
+                    return Forbid();
+                }
+
+                applications = applications
+                    .Where(a => a.AssignedOfficerId == officerId.Value)
+                    .ToList();
+
+                if (applications.Count == 0)
+                {
+                    return Forbid();
+                }
+            }
 
             return Ok(applications);
         }
@@ -291,6 +329,12 @@ public class LoanApplicationController : ControllerBase
         }
 
         if (User.IsCustomerMismatch(status.CustomerId))
+        {
+            return Forbid();
+        }
+
+        if (User.IsInRole("LoanOfficer") &&
+            (!status.AssignedOfficerId.HasValue || User.IsOfficerMismatch(status.AssignedOfficerId.Value)))
         {
             return Forbid();
         }

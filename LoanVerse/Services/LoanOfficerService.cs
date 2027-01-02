@@ -143,7 +143,8 @@ public class LoanOfficerService : ILoanOfficerService
 
     public async Task<OfficerApplicationDetailDto> AssignApplicationAsync(
         int applicationId,
-        AssignOfficerDto request)
+        AssignOfficerDto request,
+        bool allowReassign = true)
     {
         var application = await _loanApplicationRepository
             .GetByIdForUpdateAsync(applicationId);
@@ -174,8 +175,32 @@ public class LoanOfficerService : ILoanOfficerService
                 $"Loan officer '{officer.FullName}' is inactive and cannot be assigned.");
         }
 
-        application.AssignedOfficerId = officer.EmployeeId;
-        application.Status = LoanApplicationStatuses.Assigned;
+        if (!allowReassign)
+        {
+            // Atomic conditional UPDATE prevents two officers from claiming the same application concurrently.
+            var claimed = await _loanApplicationRepository
+                .TryClaimApplicationAsync(applicationId, request.OfficerId);
+
+            if (!claimed)
+            {
+                var latest = await _loanApplicationRepository.GetByIdAsync(applicationId);
+                if (latest is not null &&
+                    latest.AssignedOfficerId.HasValue &&
+                    latest.AssignedOfficerId.Value != request.OfficerId)
+                {
+                    throw new UnauthorizedAccessException(
+                        "This application is already assigned to another loan officer.");
+                }
+
+                throw new InvalidOperationException(
+                    $"Application cannot be claimed in status '{latest?.Status ?? application.Status}'.");
+            }
+        }
+        else
+        {
+            application.AssignedOfficerId = officer.EmployeeId;
+            application.Status = LoanApplicationStatuses.Assigned;
+        }
 
         await _notificationRepository.AddAsync(new Notification
         {

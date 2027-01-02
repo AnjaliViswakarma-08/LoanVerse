@@ -1,9 +1,12 @@
 using System.Security.Cryptography;
+using System.Text;
 using LoanVerse.Constants;
 using LoanVerse.DTOs.Auth;
 using LoanVerse.Models;
 using LoanVerse.Repositories.Interfaces;
 using LoanVerse.Services.Interfaces;
+using LoanVerse.Settings;
+using Microsoft.Extensions.Options;
 
 namespace LoanVerse.Services;
 
@@ -12,22 +15,42 @@ public class AuthService : IAuthService
     private const int OtpExpiryMinutes = 5;
     private const int MaxOtpFailedAttempts = 5;
     private const int LockoutMinutes = 15;
+    private const string UsedOtpMarker = "USED";
+    private static readonly byte[] OtpKeyDerivationInfo =
+        Encoding.UTF8.GetBytes("LoanVerse.Otp.HmacSha256.v1");
 
     private readonly IAuthRepository _authRepository;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IEmailService _emailService;
     private readonly RefreshTokenStore _refreshTokenStore;
+    private readonly byte[] _otpHmacKey;
 
     public AuthService(
         IAuthRepository authRepository,
         IJwtTokenService jwtTokenService,
         IEmailService emailService,
-        RefreshTokenStore refreshTokenStore)
+        RefreshTokenStore refreshTokenStore,
+        IOptions<JwtSettings> jwtOptions)
     {
         _authRepository = authRepository;
         _jwtTokenService = jwtTokenService;
         _emailService = emailService;
         _refreshTokenStore = refreshTokenStore;
+
+        var jwtKey = jwtOptions.Value.Key;
+        if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+        {
+            throw new InvalidOperationException(
+                "Jwt:Key must be configured and at least 32 characters long.");
+        }
+
+        // Derive a separate purpose-specific 256-bit key for OTP HMAC hashing.
+        _otpHmacKey = HKDF.DeriveKey(
+            HashAlgorithmName.SHA256,
+            Encoding.UTF8.GetBytes(jwtKey),
+            outputLength: 32,
+            salt: null,
+            info: OtpKeyDerivationInfo);
     }
 
     public async Task<AuthResponseDto> CustomerLoginAsync(LoginRequestDto request)
@@ -111,19 +134,49 @@ public class AuthService : IAuthService
             return null;
         }
 
-        var otpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+        string otpCode;
 
-        var otp = new Otp
+        await using (var tx = await _authRepository.BeginTransactionAsync())
         {
-            UserId = user.UserId,
-            OtpCode = otpCode,
-            GeneratedAt = DateTime.UtcNow,
-            FailedAttempts = 0,
-            LockedUntil = null
-        };
+            // Serialize concurrent OTP requests/checks for this user.
+            await _authRepository.LockUserForOtpAsync(user.UserId);
 
-        await _authRepository.AddOtpAsync(otp);
-        await _authRepository.SaveChangesAsync();
+            var now = DateTime.UtcNow;
+            var latestOtp = await _authRepository.GetLatestOtpForUserForUpdateAsync(user.UserId);
+
+            if (latestOtp is not null &&
+                latestOtp.LockedUntil.HasValue &&
+                latestOtp.LockedUntil.Value > now)
+            {
+                // Preserve active lockout and return silently to avoid email enumeration.
+                await tx.CommitAsync();
+                return null;
+            }
+
+            var carriedAttempts = 0;
+            if (latestOtp is not null &&
+                !(latestOtp.LockedUntil.HasValue && latestOtp.LockedUntil.Value <= now) &&
+                latestOtp.OtpCode != UsedOtpMarker)
+            {
+                // Resending an OTP must not reset accumulated failed attempts.
+                carriedAttempts = latestOtp.FailedAttempts;
+            }
+
+            otpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+
+            var otp = new Otp
+            {
+                UserId = user.UserId,
+                OtpCode = ComputeOtpHash(user.UserId, otpCode),
+                GeneratedAt = now,
+                FailedAttempts = carriedAttempts,
+                LockedUntil = null
+            };
+
+            await _authRepository.AddOtpAsync(otp);
+            await _authRepository.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
 
         await _emailService.SendOtpEmailAsync(
             user.Email,
@@ -144,28 +197,43 @@ public class AuthService : IAuthService
             return false;
         }
 
+        await using var tx = await _authRepository.BeginTransactionAsync();
+        await _authRepository.LockUserForOtpAsync(user.UserId);
+
         var otp = await _authRepository.GetLatestOtpForUserForUpdateAsync(user.UserId);
         if (otp is null)
         {
+            await tx.CommitAsync();
             return false;
         }
 
         ValidateOtpState(otp);
 
-        if (otp.OtpCode != request.OtpCode.Trim())
+        if (!VerifyOtpHash(user.UserId, request.OtpCode, otp.OtpCode))
         {
             await RecordFailedOtpAttemptAsync(otp);
+            await tx.CommitAsync();
             return false;
         }
 
+        await tx.CommitAsync();
         return true;
     }
 
     public async Task ResetPasswordAsync(ResetPasswordDto request)
     {
         var email = request.Email.Trim().ToLowerInvariant();
-        var user = await _authRepository.GetUserByEmailForUpdateAsync(email);
+        var initialUser = await _authRepository.GetUserByEmailAsync(email);
 
+        if (initialUser is null)
+        {
+            throw new UnauthorizedAccessException("Invalid email or OTP.");
+        }
+
+        await using var tx = await _authRepository.BeginTransactionAsync();
+        await _authRepository.LockUserForOtpAsync(initialUser.UserId);
+
+        var user = await _authRepository.GetUserByEmailForUpdateAsync(email);
         if (user is null)
         {
             throw new UnauthorizedAccessException("Invalid email or OTP.");
@@ -179,18 +247,23 @@ public class AuthService : IAuthService
 
         ValidateOtpState(otp);
 
-        if (otp.OtpCode != request.OtpCode.Trim())
+        if (!VerifyOtpHash(user.UserId, request.OtpCode, otp.OtpCode))
         {
             await RecordFailedOtpAttemptAsync(otp);
+            await tx.CommitAsync();
             throw new UnauthorizedAccessException("Invalid OTP code.");
         }
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
 
-        // Expire the used OTP immediately so it cannot be reused.
+        // Invalidate the used OTP immediately so it cannot be reused.
+        otp.OtpCode = UsedOtpMarker;
         otp.GeneratedAt = DateTime.UtcNow.AddMinutes(-(OtpExpiryMinutes + 1));
+        otp.FailedAttempts = 0;
+        otp.LockedUntil = null;
 
         await _authRepository.SaveChangesAsync();
+        await tx.CommitAsync();
     }
 
     private static void ValidateOtpState(Otp otp)
@@ -203,11 +276,47 @@ public class AuthService : IAuthService
                 $"OTP verification is locked until {otp.LockedUntil.Value:u} due to too many failed attempts.");
         }
 
+        if (otp.OtpCode == UsedOtpMarker)
+        {
+            throw new InvalidOperationException(
+                "OTP has already been used. Please request a new one.");
+        }
+
         if (otp.GeneratedAt.AddMinutes(OtpExpiryMinutes) < now)
         {
             throw new InvalidOperationException(
                 "OTP has expired. Please request a new one.");
         }
+    }
+
+    private string ComputeOtpHash(int userId, string otpCode)
+    {
+        var payload = Encoding.UTF8.GetBytes($"{userId}:{otpCode.Trim()}");
+        var hashBytes = HMACSHA256.HashData(_otpHmacKey, payload);
+        return Convert.ToHexStringLower(hashBytes);
+    }
+
+    private bool VerifyOtpHash(int userId, string submittedOtp, string storedOtpValue)
+    {
+        // Reject legacy plaintext OTPs and non-HMAC values safely without clearing lockouts.
+        if (storedOtpValue.Length != 64)
+        {
+            return false;
+        }
+
+        byte[] storedHashBytes;
+        try
+        {
+            storedHashBytes = Convert.FromHexString(storedOtpValue);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+
+        var payload = Encoding.UTF8.GetBytes($"{userId}:{submittedOtp.Trim()}");
+        var computedHashBytes = HMACSHA256.HashData(_otpHmacKey, payload);
+        return CryptographicOperations.FixedTimeEquals(computedHashBytes, storedHashBytes);
     }
 
     private async Task RecordFailedOtpAttemptAsync(Otp otp)

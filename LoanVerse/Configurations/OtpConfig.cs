@@ -21,7 +21,7 @@ public class OtpConfig : IEntityTypeConfiguration<Otp>
 
         builder.Property(o => o.OtpCode)
             .HasColumnName("otp_code")
-            .HasMaxLength(10)
+            .HasMaxLength(64)
             .IsRequired();
 
         builder.Property(o => o.GeneratedAt)

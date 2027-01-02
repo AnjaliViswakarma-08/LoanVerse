@@ -149,6 +149,20 @@ public class LoanOfficerController : ControllerBase
     public async Task<IActionResult> GetPendingApplications()
     {
         var applications = await _loanOfficerService.GetPendingApplicationsAsync();
+
+        if (User.IsInRole("LoanOfficer"))
+        {
+            var officerId = User.GetEmployeeId();
+            if (!officerId.HasValue)
+            {
+                return Forbid();
+            }
+
+            applications = applications
+                .Where(a => !a.AssignedOfficerId.HasValue || a.AssignedOfficerId.Value == officerId.Value)
+                .ToList();
+        }
+
         return Ok(applications);
     }
 
@@ -165,6 +179,12 @@ public class LoanOfficerController : ControllerBase
         if (detail is null)
         {
             return NotFound(new { message = $"Loan application with ID {id} was not found." });
+        }
+
+        if (User.IsInRole("LoanOfficer") &&
+            (!detail.AssignedOfficerId.HasValue || User.IsOfficerMismatch(detail.AssignedOfficerId.Value)))
+        {
+            return Forbid();
         }
 
         return Ok(detail);
@@ -187,14 +207,26 @@ public class LoanOfficerController : ControllerBase
             return ValidationErrorResponse(validationResult);
         }
 
+        if (User.IsOfficerMismatch(request.OfficerId))
+        {
+            return Forbid();
+        }
+
         try
         {
-            var result = await _loanOfficerService.AssignApplicationAsync(id, request);
+            var result = await _loanOfficerService.AssignApplicationAsync(
+                id,
+                request,
+                allowReassign: User.IsInRole("Admin"));
             return Ok(result);
         }
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
