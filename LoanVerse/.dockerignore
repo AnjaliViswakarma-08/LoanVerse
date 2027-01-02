@@ -1,0 +1,55 @@
+# Build outputs
+bin/
+obj/
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# IDE and OS files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.swp
+Thumbs.db
+.DS_Store
+
+# Environment files and local secrets
+.env
+.env.*
+secrets.json
+**/secrets.json
+appsettings.Development.json
+appsettings.*.local.json
+appsettings.Local.json
+Properties/launchSettings.json
+
+# Keys, certificates, and credentials
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+id_rsa*
+id_ed25519*
+
+# Logs, backups, dumps, and test artifacts
+logs/
+*.log
+backups/
+*.dump
+*.bak
+*.backup.sql
+*.tmp
+*.temp
+coverage/
+TestResults/
+
+# Docs and non-runtime files
+*.http
+*.md
+Dockerfile*
+.dockerignore
