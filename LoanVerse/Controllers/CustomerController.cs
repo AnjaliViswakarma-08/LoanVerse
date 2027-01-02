@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using FluentValidation;
+using LoanVerse.Constants;
 using LoanVerse.DTOs.Customer;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LoanVerse.Controllers;
 
@@ -27,6 +29,7 @@ public class CustomerController : ControllerBase
 
     // POST: api/customer/register
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.CustomerRegister)]
     [HttpPost("register")]
     public async Task<IActionResult> RegisterCustomer(
         [FromBody] CustomerRegistrationDto request)
@@ -177,6 +180,7 @@ public class CustomerController : ControllerBase
 
     // GET: api/customer/check-email?email=...
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.CheckEmail)]
     [HttpGet("check-email")]
     public async Task<IActionResult> CheckEmail([FromQuery] string? email)
     {
@@ -200,6 +204,7 @@ public class CustomerController : ControllerBase
 
     // GET: api/customer/check-pan?panNumber=...
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.CheckPan)]
     [HttpGet("check-pan")]
     public async Task<IActionResult> CheckPan([FromQuery] string? panNumber)
     {

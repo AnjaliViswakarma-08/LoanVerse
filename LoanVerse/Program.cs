@@ -1,10 +1,14 @@
+using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using FluentValidation;
 using AutoMapper;
+using LoanVerse.Constants;
 using LoanVerse.Mappings;
 using LoanVerse.Middleware;
 using LoanVerse.Validators;
@@ -123,6 +127,172 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+// Rate Limiting (built-in ASP.NET Core middleware — SEC-004)
+var rateLimitSettings = builder.Configuration
+    .GetSection(RateLimitingSettings.SectionName)
+    .Get<RateLimitingSettings>() ?? new RateLimitingSettings();
+
+static string GetClientIpPartitionKey(HttpContext context)
+{
+    // Note: Behind Nginx in production (Phase 10), configure UseForwardedHeaders
+    // with an explicit trusted proxy IP so RemoteIpAddress reflects the real client IP.
+    // Never read untrusted client-supplied X-Forwarded-For headers directly.
+    return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+}
+
+static string GetAuthenticatedUserPartitionKey(HttpContext context)
+{
+    var role = context.User.FindFirstValue(ClaimTypes.Role) ?? "user";
+    var customerId = context.User.FindFirstValue("customerId");
+    if (!string.IsNullOrEmpty(customerId))
+    {
+        return $"auth:{role}:c:{customerId}";
+    }
+
+    var employeeId = context.User.FindFirstValue("employeeId");
+    if (!string.IsNullOrEmpty(employeeId))
+    {
+        return $"auth:{role}:e:{employeeId}";
+    }
+
+    var sub = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? context.User.FindFirstValue("sub")
+        ?? GetClientIpPartitionKey(context);
+
+    return $"auth:{role}:{sub}";
+}
+
+static RateLimitPartition<string> BuildSlidingPolicy(
+    HttpContext context,
+    string policyName,
+    RateLimitRuleOptions rule,
+    bool enabled)
+{
+    if (!enabled || HttpMethods.IsOptions(context.Request.Method))
+    {
+        return RateLimitPartition.GetNoLimiter("bypass");
+    }
+
+    var key = $"{policyName}:{GetClientIpPartitionKey(context)}";
+    return RateLimitPartition.GetSlidingWindowLimiter(key, _ => new SlidingWindowRateLimiterOptions
+    {
+        PermitLimit = Math.Max(1, rule.PermitLimit),
+        Window = TimeSpan.FromSeconds(Math.Max(1, rule.WindowSeconds)),
+        SegmentsPerWindow = Math.Max(1, rule.SegmentsPerWindow),
+        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+        QueueLimit = 0,
+        AutoReplenishment = true
+    });
+}
+
+static RateLimitPartition<string> BuildFixedPolicy(
+    HttpContext context,
+    string policyName,
+    RateLimitRuleOptions rule,
+    bool enabled)
+{
+    if (!enabled || HttpMethods.IsOptions(context.Request.Method))
+    {
+        return RateLimitPartition.GetNoLimiter("bypass");
+    }
+
+    var key = $"{policyName}:{GetClientIpPartitionKey(context)}";
+    return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+    {
+        PermitLimit = Math.Max(1, rule.PermitLimit),
+        Window = TimeSpan.FromSeconds(Math.Max(1, rule.WindowSeconds)),
+        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+        QueueLimit = 0,
+        AutoReplenishment = true
+    });
+}
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var response = context.HttpContext.Response;
+        response.StatusCode = StatusCodes.Status429TooManyRequests;
+        response.ContentType = "application/json";
+
+        int? retryAfterSeconds = null;
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+            response.Headers.RetryAfter = retryAfterSeconds.Value.ToString();
+        }
+
+        await response.WriteAsJsonAsync(new
+        {
+            message = "Too many requests. Please wait before trying again.",
+            retryAfterSeconds
+        }, cancellationToken);
+    };
+
+    // Named endpoint-specific policies (anonymous / sensitive endpoints partitioned by client IP)
+    options.AddPolicy(RateLimitPolicies.CustomerLogin, ctx =>
+        BuildSlidingPolicy(ctx, RateLimitPolicies.CustomerLogin, rateLimitSettings.CustomerLogin, rateLimitSettings.Enabled));
+
+    options.AddPolicy(RateLimitPolicies.EmployeeLogin, ctx =>
+        BuildSlidingPolicy(ctx, RateLimitPolicies.EmployeeLogin, rateLimitSettings.EmployeeLogin, rateLimitSettings.Enabled));
+
+    options.AddPolicy(RateLimitPolicies.ForgotPassword, ctx =>
+        BuildFixedPolicy(ctx, RateLimitPolicies.ForgotPassword, rateLimitSettings.ForgotPassword, rateLimitSettings.Enabled));
+
+    options.AddPolicy(RateLimitPolicies.VerifyOtp, ctx =>
+        BuildFixedPolicy(ctx, RateLimitPolicies.VerifyOtp, rateLimitSettings.VerifyOtp, rateLimitSettings.Enabled));
+
+    options.AddPolicy(RateLimitPolicies.ResetPassword, ctx =>
+        BuildFixedPolicy(ctx, RateLimitPolicies.ResetPassword, rateLimitSettings.ResetPassword, rateLimitSettings.Enabled));
+
+    options.AddPolicy(RateLimitPolicies.CustomerRegister, ctx =>
+        BuildFixedPolicy(ctx, RateLimitPolicies.CustomerRegister, rateLimitSettings.CustomerRegister, rateLimitSettings.Enabled));
+
+    options.AddPolicy(RateLimitPolicies.CheckEmail, ctx =>
+        BuildSlidingPolicy(ctx, RateLimitPolicies.CheckEmail, rateLimitSettings.CheckEmail, rateLimitSettings.Enabled));
+
+    options.AddPolicy(RateLimitPolicies.CheckPan, ctx =>
+        BuildSlidingPolicy(ctx, RateLimitPolicies.CheckPan, rateLimitSettings.CheckPan, rateLimitSettings.Enabled));
+
+    // Global baseline limiter: per authenticated user OR per anonymous client IP
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+    {
+        if (!rateLimitSettings.Enabled || HttpMethods.IsOptions(ctx.Request.Method))
+        {
+            return RateLimitPartition.GetNoLimiter("bypass");
+        }
+
+        if (ctx.User.Identity?.IsAuthenticated == true)
+        {
+            var rule = rateLimitSettings.GeneralAuthenticated;
+            var key = GetAuthenticatedUserPartitionKey(ctx);
+            return RateLimitPartition.GetSlidingWindowLimiter(key, _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, rule.PermitLimit),
+                Window = TimeSpan.FromSeconds(Math.Max(1, rule.WindowSeconds)),
+                SegmentsPerWindow = Math.Max(1, rule.SegmentsPerWindow),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
+        }
+
+        var anonRule = rateLimitSettings.GeneralAnonymous;
+        var anonKey = $"anon:{GetClientIpPartitionKey(ctx)}";
+        return RateLimitPartition.GetSlidingWindowLimiter(anonKey, _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = Math.Max(1, anonRule.PermitLimit),
+            Window = TimeSpan.FromSeconds(Math.Max(1, anonRule.WindowSeconds)),
+            SegmentsPerWindow = Math.Max(1, anonRule.SegmentsPerWindow),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
+    });
+});
+
 //Automapper
 builder.Services.AddAutoMapper(
     cfg => { },
@@ -148,9 +318,12 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRouting();
+
 app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

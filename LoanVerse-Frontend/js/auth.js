@@ -51,7 +51,10 @@ const Auth = (() => {
             if (me && me.role) {
                 redirectByRole(me.role);
             }
-        } catch {
+        } catch (err) {
+            if (err && err.status === 429) {
+                return;
+            }
             clearSession();
         }
     }
@@ -94,7 +97,11 @@ const Auth = (() => {
             };
             saveSession(updatedSession);
             return updatedSession;
-        } catch {
+        } catch (err) {
+            if (err && err.status === 429) {
+                UI.toast(err.message || 'Too many requests. Please wait before trying again.', 'warning', 5000);
+                return null;
+            }
             clearSession();
             window.location.href = `${prefix}/login.html`;
             return null;

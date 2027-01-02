@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using FluentValidation;
+using LoanVerse.Constants;
 using LoanVerse.DTOs.Auth;
 using LoanVerse.DTOs.Customer;
 using LoanVerse.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace LoanVerse.Controllers;
 
@@ -46,6 +48,7 @@ public class AuthController : ControllerBase
 
     // POST: api/auth/customer/register
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.CustomerRegister)]
     [HttpPost("customer/register")]
     public async Task<IActionResult> RegisterCustomer(
         [FromBody] CustomerRegistrationDto request)
@@ -73,6 +76,7 @@ public class AuthController : ControllerBase
 
     // POST: api/auth/customer/login
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.CustomerLogin)]
     [HttpPost("customer/login")]
     public async Task<IActionResult> CustomerLogin([FromBody] LoginRequestDto request)
     {
@@ -95,6 +99,7 @@ public class AuthController : ControllerBase
 
     // POST: api/auth/employee/login
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.EmployeeLogin)]
     [HttpPost("employee/login")]
     public async Task<IActionResult> EmployeeLogin([FromBody] LoginRequestDto request)
     {
@@ -177,6 +182,7 @@ public class AuthController : ControllerBase
 
     // POST: api/auth/forgot-password
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.ForgotPassword)]
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto request)
     {
@@ -196,6 +202,7 @@ public class AuthController : ControllerBase
 
     // POST: api/auth/verify-otp
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.VerifyOtp)]
     [HttpPost("verify-otp")]
     public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpDto request)
     {
@@ -223,6 +230,7 @@ public class AuthController : ControllerBase
 
     // POST: api/auth/reset-password
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.ResetPassword)]
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto request)
     {

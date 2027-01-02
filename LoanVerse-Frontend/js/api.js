@@ -97,6 +97,27 @@ const API = (() => {
             );
         }
 
+        // Handle 429 Too Many Requests gracefully (never retry, refresh, or auto-logout)
+        if (res.status === 429) {
+            const data429 = await parseResponseBody(res);
+            const retryHeader = res.headers.get('Retry-After');
+            const retrySeconds = retryHeader
+                ? Number(retryHeader)
+                : (data429 && Number(data429.retryAfterSeconds)) || null;
+
+            let message = (data429 && typeof data429.message === 'string' && data429.message.trim())
+                ? data429.message
+                : 'Too many requests. Please wait before trying again.';
+
+            if (retrySeconds && Number.isFinite(retrySeconds) && retrySeconds > 0) {
+                message = `Too many requests. Please wait ${Math.ceil(retrySeconds)} seconds before trying again.`;
+            }
+
+            const err = new ApiError(message, 429, null, data429);
+            err.retryAfterSeconds = retrySeconds;
+            throw err;
+        }
+
         // Retry once on 401 by refreshing the JWT
         if (res.status === 401 && auth && !_retried && !path.startsWith('/api/Auth/')) {
             const refreshed = await tryRefreshToken();
