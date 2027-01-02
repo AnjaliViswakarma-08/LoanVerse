@@ -2,10 +2,13 @@
 bin/
 obj/
 
-# Visual Studio
+# Visual Studio / IDEs
 .vs/
+.idea/
 *.user
 *.suo
+*.swp
+*.swo
 
 # VS Code workspace settings
 .vscode/
@@ -14,20 +17,47 @@ obj/
 .env
 .env.*
 !.env.example
+secrets.json
+appsettings.*.local.json
+appsettings.Local.json
+appsettings.Production.json
+appsettings.Staging.json
 
-# User-specific files
-*.user
-*.suo
+# Private keys, SSH keys and certificates
+*.pem
+*.key
+*.pfx
+*.p12
+*.ppk
+*.jks
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+
+# Database backups and dumps (do not ignore legitimate SQL scripts/migrations)
+backups/
+*.dump
+*.bak
+*.backup
+*.backup.sql
+*.pgdump
+*.sqlite
+*.db
 
 # Logs
+logs/
 *.log
 
 # OS-generated files
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Test results
 TestResults/
+coverage/
 
 # Temporary files
 *.tmp
+*.temp
