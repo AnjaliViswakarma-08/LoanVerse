@@ -1,0 +1,156 @@
+name: LoanVerse Backend CI/CD
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "LoanVerse/**"
+      - ".github/workflows/backend-cicd.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: loanverse-backend-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build, Push, and Deploy Backend
+    runs-on: ubuntu-latest
+    # Ensure even manual workflow_dispatch runs can only deploy from main
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          username: anjaliv08
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./LoanVerse
+          file: ./LoanVerse/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: anjaliv08/loanverse-backend
+
+      - name: Deploy backend container to EC2 and verify internal health
+        env:
+          EC2_HOST: "13.234.160.215"
+          EC2_USERNAME: "ubuntu"
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          # Replace with the verified public host key output from EC2 (do NOT invent or commit private keys)
+          EC2_KNOWN_HOSTS: "13.234.160.215 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIfjDW9LFjF69aGe3AJwpwfpb83kxOEJJPThnkEan/fc"
+        run: |
+          set -euo pipefail
+
+          if [ -z "$EC2_SSH_KEY" ]; then
+            echo "::error::Required GitHub Secret 'EC2_SSH_KEY' is empty or not configured."
+            exit 1
+          fi
+
+          if printf '%s' "$EC2_KNOWN_HOSTS" | grep -q "REPLACE_WITH_"; then
+            echo "::error::Replace the EC2_KNOWN_HOSTS placeholder with the verified EC2 SSH public host key."
+            exit 1
+          fi
+
+          SSH_DIR="$(mktemp -d)"
+          chmod 700 "$SSH_DIR"
+          trap 'rm -rf "$SSH_DIR"' EXIT
+
+          # Normalize CRLF line endings and ensure trailing newline for OpenSSH
+          printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > "$SSH_DIR/id_key"
+          printf '%s\n' "$EC2_KNOWN_HOSTS" | tr -d '\r' > "$SSH_DIR/known_hosts"
+          chmod 600 "$SSH_DIR/id_key" "$SSH_DIR/known_hosts"
+
+          ssh \
+            -i "$SSH_DIR/id_key" \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$SSH_DIR/known_hosts" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=3 \
+            "${EC2_USERNAME}@${EC2_HOST}" \
+            'bash -s' <<'REMOTE_SCRIPT'
+          set -euo pipefail
+
+          cd /opt/loanverse
+
+          echo "Pulling latest backend image..."
+          sudo docker compose pull backend
+
+          echo "Recreating backend container only (preserving db, volume, network, .env, and Nginx)..."
+          sudo docker compose up -d --no-deps --force-recreate backend
+
+          echo "Current container status:"
+          sudo docker compose ps
+
+          echo "Polling internal backend health endpoint..."
+          max_attempts=30
+          delay_seconds=3
+          healthy=false
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            response="$(curl --silent --show-error --max-time 5 --write-out $'\n%{http_code}' http://127.0.0.1:5218/health 2>/dev/null || true)"
+            http_code="$(printf '%s' "$response" | tail -n1)"
+            body="$(printf '%s' "$response" | sed '$d')"
+
+            if [ "$http_code" = "200" ] && printf '%s' "$body" | grep -q '"healthy"'; then
+              echo "Internal health check passed on attempt ${attempt}/${max_attempts}."
+              healthy=true
+              break
+            fi
+
+            echo "Attempt ${attempt}/${max_attempts}: HTTP ${http_code:-none} — waiting ${delay_seconds}s..."
+            sleep "$delay_seconds"
+          done
+
+          if [ "$healthy" != "true" ]; then
+            echo "::error::Backend failed internal health check after ${max_attempts} attempts."
+            echo "Container status:"
+            sudo docker compose ps || true
+            echo "Recent backend logs (last 80 lines):"
+            sudo docker compose logs --tail 80 backend || true
+            exit 1
+          fi
+          REMOTE_SCRIPT
+
+      - name: Verify public HTTPS health endpoint
+        run: |
+          set -euo pipefail
+
+          max_attempts=5
+          delay_seconds=3
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            response="$(curl --silent --show-error --max-time 10 --write-out $'\n%{http_code}' https://13.234.160.215/health || true)"
+            http_code="$(printf '%s' "$response" | tail -n1)"
+            body="$(printf '%s' "$response" | sed '$d')"
+
+            if [ "$http_code" = "200" ] && printf '%s' "$body" | grep -q '"healthy"'; then
+              echo "Public HTTPS health check passed on attempt ${attempt}/${max_attempts}."
+              exit 0
+            fi
+
+            echo "Public check attempt ${attempt}/${max_attempts}: HTTP ${http_code:-none} — waiting ${delay_seconds}s..."
+            sleep "$delay_seconds"
+          done
+
+          echo "::error::Public HTTPS health check failed at https://13.234.160.215/health."
+          exit 1
