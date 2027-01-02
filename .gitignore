@@ -61,3 +61,9 @@ coverage/
 # Temporary files
 *.tmp
 *.temp
+
+# Node.js dependencies
+node_modules/
+
+# npm logs
+npm-debug.log*
