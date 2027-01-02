@@ -6,7 +6,7 @@ const isLocalHost =
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1';
 
-const PRODUCTION_API_BASE_URL = '';
+const PRODUCTION_API_BASE_URL = 'https://13.234.160.215';
 
 const APP_CONFIG = {
     API_BASE_URL: (isLocalHost ? 'http://localhost:5218' : PRODUCTION_API_BASE_URL).replace(/\/+$/, ''),
